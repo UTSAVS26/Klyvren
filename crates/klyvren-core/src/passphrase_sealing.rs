@@ -1,0 +1,225 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+//! Sealing and opening data with a passphrase.
+//!
+//! The passphrase is turned into a 32-byte key with Argon2id (slow and
+//! memory-hungry on purpose, so guessing is expensive). The Argon2 settings
+//! and a random salt are stored in the blob header, which is authenticated.
+
+use argon2::{Algorithm, Argon2, Params, Version};
+use klyvren_format::constants::{
+    ARGON2_DEFAULT_ITERATIONS, ARGON2_DEFAULT_LANES, ARGON2_DEFAULT_MEMORY_KIB, NONCE_SIZE_BYTES,
+    PASSWORD_SALT_SIZE_BYTES,
+};
+use klyvren_format::{Header, PasswordParams, parse_blob};
+use zeroize::Zeroizing;
+
+use crate::blob_sealing::{open_parsed_blob, seal_into_blob};
+use crate::constants::KEY_SIZE_BYTES;
+use crate::error::Error;
+use crate::random::generate_random_array;
+
+/// How expensive passphrase hashing is. Higher numbers make guessing harder
+/// and sealing and opening slower.
+///
+/// The defaults (64 MiB of memory, 3 iterations, 1 lane) suit most programs.
+/// Values outside the limits in `docs/FORMAT.md` are rejected.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PassphraseCost {
+    /// Memory to use, in KiB.
+    pub memory_kib: u32,
+    /// Number of passes over that memory.
+    pub iterations: u32,
+    /// Number of parallel lanes.
+    pub lanes: u32,
+}
+
+impl Default for PassphraseCost {
+    fn default() -> Self {
+        Self {
+            memory_kib: ARGON2_DEFAULT_MEMORY_KIB,
+            iterations: ARGON2_DEFAULT_ITERATIONS,
+            lanes: ARGON2_DEFAULT_LANES,
+        }
+    }
+}
+
+/// Encrypt `plaintext` with a key derived from `passphrase`, using the
+/// default [`PassphraseCost`].
+///
+/// The passphrase bytes are used exactly as given, with no Unicode
+/// normalisation; normalise text (NFKC is recommended) before calling.
+///
+/// # Errors
+/// [`Error::OperationFailed`] if the random generator fails;
+/// [`Error::InvalidArgument`] if the plaintext is larger than 2^32 - 1 bytes.
+///
+/// # Examples
+/// ```
+/// use klyvren_core::{open_with_passphrase, seal_with_passphrase};
+/// let blob = seal_with_passphrase(b"correct horse", b"hello", b"note").unwrap();
+/// let plain = open_with_passphrase(b"correct horse", &blob, b"note").unwrap();
+/// assert_eq!(plain, b"hello");
+/// ```
+pub fn seal_with_passphrase(
+    passphrase: &[u8],
+    plaintext: &[u8],
+    context: &[u8],
+) -> Result<Vec<u8>, Error> {
+    seal_with_passphrase_and_cost(passphrase, plaintext, context, PassphraseCost::default())
+}
+
+/// Like [`seal_with_passphrase`], with explicit Argon2 settings.
+///
+/// # Errors
+/// As [`seal_with_passphrase`], plus [`Error::InvalidArgument`] if `cost` is
+/// outside the allowed limits.
+pub fn seal_with_passphrase_and_cost(
+    passphrase: &[u8],
+    plaintext: &[u8],
+    context: &[u8],
+    cost: PassphraseCost,
+) -> Result<Vec<u8>, Error> {
+    let params = PasswordParams {
+        memory_kib: cost.memory_kib,
+        iterations: cost.iterations,
+        lanes: cost.lanes,
+        salt: generate_random_array::<PASSWORD_SALT_SIZE_BYTES>()?,
+    };
+    let nonce = generate_random_array::<NONCE_SIZE_BYTES>()?;
+    seal_with_params_and_nonce(passphrase, plaintext, context, params, &nonce)
+}
+
+/// Seal with fully chosen parameters, salt and nonce. The salt and nonce are
+/// caller-chosen only inside this crate (public functions draw them randomly).
+pub(crate) fn seal_with_params_and_nonce(
+    passphrase: &[u8],
+    plaintext: &[u8],
+    context: &[u8],
+    params: PasswordParams,
+    nonce: &[u8; NONCE_SIZE_BYTES],
+) -> Result<Vec<u8>, Error> {
+    params.check_limits().map_err(|_| Error::InvalidArgument)?;
+    let encryption_key = derive_key_from_passphrase(passphrase, &params)?;
+    seal_into_blob(
+        &Header::Passphrase(params),
+        &encryption_key,
+        nonce,
+        plaintext,
+        context,
+    )
+}
+
+/// Check and decrypt a blob made by [`seal_with_passphrase`].
+///
+/// # Errors
+/// [`Error::OperationFailed`] for every failure: a wrong passphrase or
+/// context, a modified or truncated blob, Argon2 settings outside the allowed
+/// limits, or a blob that is not a passphrase-mode Klyvren blob.
+pub fn open_with_passphrase(
+    passphrase: &[u8],
+    blob: &[u8],
+    context: &[u8],
+) -> Result<Vec<u8>, Error> {
+    let parsed = parse_blob(blob)?;
+    let Header::Passphrase(params) = &parsed.header else {
+        return Err(Error::OperationFailed);
+    };
+    let encryption_key = derive_key_from_passphrase(passphrase, params)?;
+    open_parsed_blob(&parsed, &encryption_key, context)
+}
+
+/// Run Argon2id to turn the passphrase into a wiped-on-drop 32-byte key.
+fn derive_key_from_passphrase(
+    passphrase: &[u8],
+    params: &PasswordParams,
+) -> Result<Zeroizing<[u8; KEY_SIZE_BYTES]>, Error> {
+    let argon2_params = Params::new(
+        params.memory_kib,
+        params.iterations,
+        params.lanes,
+        Some(KEY_SIZE_BYTES),
+    )
+    .map_err(|_| Error::OperationFailed)?;
+    let argon2 = Argon2::new(Algorithm::Argon2id, Version::V0x13, argon2_params);
+    let mut key = Zeroizing::new([0u8; KEY_SIZE_BYTES]);
+    argon2
+        .hash_password_into(passphrase, &params.salt, key.as_mut())
+        .map_err(|_| Error::OperationFailed)?;
+    Ok(key)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use klyvren_format::constants::{ARGON2_MAX_MEMORY_KIB, ARGON2_MIN_MEMORY_KIB};
+
+    /// Cheapest allowed settings, so the tests run fast.
+    const CHEAP: PassphraseCost = PassphraseCost {
+        memory_kib: ARGON2_MIN_MEMORY_KIB,
+        iterations: 2,
+        lanes: 1,
+    };
+
+    #[test]
+    fn roundtrip() {
+        let blob = seal_with_passphrase_and_cost(b"pw", b"data", b"ctx", CHEAP).unwrap();
+        assert_eq!(open_with_passphrase(b"pw", &blob, b"ctx").unwrap(), b"data");
+    }
+
+    #[test]
+    fn wrong_passphrase_and_context_fail_identically() {
+        let blob = seal_with_passphrase_and_cost(b"pw", b"data", b"ctx", CHEAP).unwrap();
+        let e1 = open_with_passphrase(b"nope", &blob, b"ctx").unwrap_err();
+        let e2 = open_with_passphrase(b"pw", &blob, b"other").unwrap_err();
+        assert_eq!(e1, e2);
+    }
+
+    #[test]
+    fn tampering_with_any_byte_is_rejected() {
+        let blob = seal_with_passphrase_and_cost(b"pw", b"x", b"", CHEAP).unwrap();
+        for i in 0..blob.len() {
+            let mut bad = blob.clone();
+            bad[i] ^= 0x01;
+            assert!(
+                open_with_passphrase(b"pw", &bad, b"").is_err(),
+                "flip at {i}"
+            );
+        }
+    }
+
+    #[test]
+    fn too_weak_or_too_heavy_settings_are_refused() {
+        for memory_kib in [ARGON2_MIN_MEMORY_KIB - 1, ARGON2_MAX_MEMORY_KIB + 1] {
+            let cost = PassphraseCost {
+                memory_kib,
+                ..CHEAP
+            };
+            let r = seal_with_passphrase_and_cost(b"pw", b"x", b"", cost);
+            assert_eq!(r.unwrap_err(), Error::InvalidArgument);
+        }
+    }
+
+    #[test]
+    fn a_blob_with_weakened_header_is_rejected_on_open() {
+        // Build a blob whose header claims a too-cheap setting. Opening must
+        // refuse it without running Argon2 at that setting.
+        let weak = PasswordParams {
+            memory_kib: 8,
+            iterations: 1,
+            lanes: 1,
+            salt: [0; PASSWORD_SALT_SIZE_BYTES],
+        };
+        let blob =
+            klyvren_format::build_blob(&Header::Passphrase(weak), &[0; NONCE_SIZE_BYTES], &[0; 16]);
+        assert!(open_with_passphrase(b"pw", &blob, b"").is_err());
+    }
+
+    #[test]
+    fn key_mode_blob_does_not_open_as_passphrase_and_vice_versa() {
+        let key = crate::Key::from_bytes([1; 32]);
+        let key_blob = crate::seal_with_key(&key, b"x", b"").unwrap();
+        assert!(open_with_passphrase(b"pw", &key_blob, b"").is_err());
+        let pass_blob = seal_with_passphrase_and_cost(b"pw", b"x", b"", CHEAP).unwrap();
+        assert!(crate::open_with_key(&key, &pass_blob, b"").is_err());
+    }
+}

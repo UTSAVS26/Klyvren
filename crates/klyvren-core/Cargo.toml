@@ -1,0 +1,27 @@
+[package]
+name = "klyvren-core"
+description = "Klyvren core: misuse-resistant cryptographic toolkit (experimental, not audited)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme = "README.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+klyvren-format = { path = "../klyvren-format", version = "0.1.0-alpha.1" }
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc"] }
+argon2 = { version = "0.6", default-features = false, features = ["alloc"] }
+hkdf = "0.13"
+sha2 = "0.11"
+ed25519-dalek = { version = "3", default-features = false, features = ["zeroize"] }
+getrandom = "0.4"
+zeroize = "1"
+subtle = "2"
+serde_json = "1"

@@ -1,0 +1,12 @@
+# GitGuardian secret-scanner configuration.
+# https://docs.gitguardian.com/ggshield-docs/reference/configuration
+version: 2
+
+secret:
+  ignored-paths:
+    # Published test vectors. Every key, seed, nonce and passphrase in this
+    # file is made-up test data (for example the key 00 01 02 ... 1f and the
+    # passphrase "correct horse"). None of it protects anything. The file is
+    # public on purpose so anyone can check Klyvren against it. See
+    # crates/klyvren-core/vectors/README.md.
+    - "crates/klyvren-core/vectors/vectors.json"

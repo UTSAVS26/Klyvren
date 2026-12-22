@@ -1,0 +1,8 @@
+name: Security question
+description: A question about the design or threat model (not a vulnerability)
+labels: [security-question]
+body:
+  - type: textarea
+    id: question
+    attributes: {label: Question, description: Which part of the design or which guarantee is this about}
+    validations: {required: true}

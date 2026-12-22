@@ -1,0 +1,175 @@
+# Klyvren
+
+**A small cryptography toolkit that is hard to misuse. For Rust, Python and the command line.**
+
+Seal data with a key or a passphrase, hash, derive keys, sign and verify, with one obvious way to do each. Klyvren invents no cryptography: it combines widely reviewed algorithms behind a small API, and puts its own effort into the parts where real systems fail (nonces, keys, errors, file format).
+
+> **Klyvren has had no independent security review and must not be used to protect real secrets.** APIs and file formats may change without notice.
+
+## Contents
+
+- [Install](#install)
+- [Use it](#use-it)
+- [What it uses](#what-it-uses)
+- [Check it yourself](#check-it-yourself)
+- [Why it is hard to misuse](#why-it-is-hard-to-misuse)
+- [Build and test locally](#build-and-test-locally)
+- [Repository layout](#repository-layout)
+- [Contributing](#contributing)
+- [Security](#security)
+- [Licence](#licence)
+
+## Install
+
+| For | Command |
+|---|---|
+| Rust | `cargo add klyvren` |
+| Python (3.9+) | `pip install klyvren` |
+| Command line | `cargo install klyvren-cli` (installs the `klyvren` program) |
+
+## Use it
+
+**Rust**
+
+```rust
+use klyvren::{Key, open_with_key, seal_with_key};
+
+let key = Key::generate()?;
+let blob = seal_with_key(&key, b"attack at dawn", b"orders/1")?;
+let plain = open_with_key(&key, &blob, b"orders/1")?;
+assert_eq!(plain, b"attack at dawn");
+```
+
+**Python**
+
+```python
+import klyvren
+
+key = klyvren.generate_key()
+blob = klyvren.seal_with_key(key, b"attack at dawn", b"orders/1")
+assert klyvren.open_with_key(key, blob, b"orders/1") == b"attack at dawn"
+```
+
+**Command line**
+
+```
+klyvren generate-key --output my.key
+klyvren seal --key-file my.key --input notes.txt --output notes.sealed --context notes
+klyvren open --key-file my.key --input notes.sealed --context notes
+klyvren seal --passphrase --input notes.txt --output notes.sealed   # asks for a passphrase
+klyvren hash --input notes.txt
+klyvren generate-signing-key --secret-output sk.key --public-output vk.key
+klyvren sign --signing-key-file sk.key --input release.tar.gz --output release.sig
+klyvren verify --verifying-key-file vk.key --signature-file release.sig --input release.tar.gz
+klyvren inspect --input notes.sealed      # shows the public header only
+klyvren self-test
+```
+
+The `context` is text you choose that ties a blob (or signature) to its purpose. It is checked but not stored, so a blob sealed for one purpose does not open under another. Existing files are never overwritten.
+
+## What it uses
+
+Every algorithm is an existing, widely reviewed one, used as published. There is one choice per job, and nothing is negotiated.
+
+| Job | Algorithm | Notes |
+|---|---|---|
+| Encrypt and authenticate | XChaCha20-Poly1305 | 256-bit key, random 192-bit nonce |
+| Passphrase to key | Argon2id | 64 MiB, 3 passes by default; weaker settings in a file are refused |
+| Derive keys | HKDF-SHA-256 | labelled sub-keys from one parent key |
+| Hash | SHA-256 | |
+| Signatures | Ed25519 | strict verification, bound to a context |
+| Randomness | the operating system | fails closed |
+
+The encryption, hashing and key derivation are expected to stay secure against known quantum attacks at these key sizes. **Ed25519 signatures are not quantum-resistant.** A hybrid suite that also uses post-quantum algorithms is planned; the file format already reserves room for it.
+
+## Check it yourself
+
+You do not have to trust the authors.
+
+- `klyvren self-test` (or `klyvren.self_test()` in Python) checks your build against published test vectors, and prints the vector file's SHA-256.
+- `python tools/verify_vectors.py` re-checks the same vectors with different software (libsodium and Python's standard library), sharing no code with Klyvren.
+- [docs/FORMAT.md](docs/FORMAT.md) gives the exact bytes and algorithms. [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) says what is claimed and what is not. [docs/VERIFY.md](docs/VERIFY.md) walks through all of it.
+
+## Why it is hard to misuse
+
+- **No nonce argument.** Every seal draws a fresh random nonce. You cannot pass one in.
+- **The header is authenticated.** A blob cannot be downgraded to another mode or algorithm set.
+- **One error.** A wrong key, a wrong context and tampered data all give the same message and exit code, so failures reveal nothing.
+- **Weak settings are refused.** A tampered passphrase header cannot lower the password-hashing cost, or ask for unbounded memory.
+- **Keys stay quiet.** Keys are wiped when dropped and never printed or logged. Rust's `Debug` shows `Key(..)`.
+- **No panics on bad input.** Library code may not use `unwrap`, `expect`, `panic`, unchecked indexing or unchecked arithmetic. The compiler and CI enforce it.
+- **No `unsafe`** in the Rust libraries. The Python binding crate allows only what PyO3's macros generate.
+
+Python cannot wipe secrets from memory; see the threat model for this and other limits.
+
+## Build and test locally
+
+You need **Rust** (installed through <https://rustup.rs>; the exact toolchain is pinned in [rust-toolchain.toml](rust-toolchain.toml), minimum supported version 1.98).
+
+```
+git clone https://github.com/UTSAVS26/Klyvren.git
+cd Klyvren
+cargo build --workspace
+cargo test --workspace
+```
+
+On Windows, use PowerShell or Git Bash. Rust needs the Microsoft C++ build tools to link programs; `rustup-init` offers to install them.
+
+One command runs the same checks as CI:
+
+```
+scripts/check.sh
+```
+
+| Check | What it verifies |
+|---|---|
+| fmt | formatting |
+| clippy | lints; no `unwrap`, `expect`, `panic`, indexing or unchecked arithmetic in library code |
+| test | unit tests, doc examples and command-line tests |
+| docs | documentation builds without warnings |
+| msrv | builds on the minimum Rust version |
+| deny | licences, banned crates, sources |
+| audit | known vulnerabilities in dependencies |
+
+The script skips `msrv`, `deny` or `audit` and prints the install command if the tool is missing:
+
+```
+rustup toolchain install 1.98 --profile minimal
+cargo install cargo-deny cargo-audit --locked
+```
+
+Python package (from `crates/klyvren-python`):
+
+```
+pip install maturin pytest
+maturin develop --release
+pytest tests
+```
+
+## Repository layout
+
+```
+crates/
+  klyvren-format/   byte format: header, limits, authenticated data (no crypto)
+  klyvren-core/     sealing, hashing, key derivation, signatures, self-test, vectors
+  klyvren/          the crate to depend on (re-exports klyvren-core)
+  klyvren-cli/      the `klyvren` command-line program
+  klyvren-python/   Python package (PyO3 + maturin)
+docs/               FORMAT.md, THREAT_MODEL.md, VERIFY.md, PUBLISHING.md
+tools/              independent reference implementation and vector scripts
+scripts/check.sh    run every CI check locally
+```
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md). In short: no new cryptographic primitives, one change per pull request with tests, library code may not panic, and everything must pass `scripts/check.sh`. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Security
+
+Do not report vulnerabilities in public issues. Use the private channel described in [SECURITY.md](SECURITY.md), which also lists response-time targets and scope.
+
+## Licence
+
+Klyvren is free and open source. You may use it under the **MIT** licence ([LICENSE-MIT](LICENSE-MIT)) or the **Apache-2.0** licence ([LICENSE-APACHE](LICENSE-APACHE)), whichever suits you. Contributions are accepted under the same terms.
+
+Copyright (c) 2026 The Klyvren contributors.

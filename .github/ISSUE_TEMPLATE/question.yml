@@ -1,0 +1,13 @@
+name: Question
+description: Ask how to use or build Klyvren
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: For questions about the security design or a guarantee, use the "Security question" template. For anything that could be exploited, use the private report in SECURITY.md.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What are you trying to do, and what did you try?
+    validations: {required: true}

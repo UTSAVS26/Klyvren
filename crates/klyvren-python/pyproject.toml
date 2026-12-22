@@ -1,0 +1,32 @@
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "klyvren"
+version = "0.1.0a1"
+description = "Klyvren: a small, hard-to-misuse cryptography toolkit (experimental, not audited)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+authors = [{ name = "The Klyvren contributors" }]
+keywords = ["cryptography", "encryption", "aead", "signatures", "security"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Rust",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security :: Cryptography",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/UTSAVS26/Klyvren"
+Source = "https://github.com/UTSAVS26/Klyvren"
+Issues = "https://github.com/UTSAVS26/Klyvren/issues"
+
+[tool.maturin]
+python-source = "python"
+module-name = "klyvren._klyvren"
+features = ["pyo3/extension-module"]

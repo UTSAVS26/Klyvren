@@ -1,0 +1,15 @@
+/target
+/.tools
+/.keys
+
+# Python build and cache files (never commit these)
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+*.egg-info/
+/dist/
+*.pyd
+*.pdb
+*.so
+*.dylib

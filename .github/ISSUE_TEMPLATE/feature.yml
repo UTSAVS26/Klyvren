@@ -1,0 +1,29 @@
+name: Feature request
+description: Propose a new capability
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. Klyvren does **not** add new cryptographic primitives or algorithm choices; it builds on vetted RustCrypto crates. Proposals about the API, keys, formats, tooling or verification are welcome.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What can you not do today, and why does it matter?
+    validations: {required: true}
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should it look like for the person using it?
+    validations: {required: true}
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: textarea
+    id: security
+    attributes:
+      label: Security impact
+      description: Could this create a new way to misuse the API, leak a secret, or weaken a guarantee?

@@ -1,0 +1,26 @@
+name: Improvement
+description: Make something that already exists better (API, errors, performance, tests, tooling)
+labels: [improvement]
+body:
+  - type: input
+    id: area
+    attributes:
+      label: Area
+      description: For example API, error messages, performance, tests, CI, build, packaging
+    validations: {required: true}
+  - type: textarea
+    id: current
+    attributes:
+      label: What is it like today
+    validations: {required: true}
+  - type: textarea
+    id: better
+    attributes:
+      label: What would be better
+    validations: {required: true}
+  - type: checkboxes
+    id: willing
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to work on this myself

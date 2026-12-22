@@ -1,0 +1,38 @@
+[package]
+name = "klyvren-python"
+description = "Python bindings for Klyvren (built with maturin, published to PyPI as `klyvren`)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+# Distributed through PyPI, not crates.io.
+publish = false
+
+[lib]
+name = "_klyvren"
+crate-type = ["cdylib"]
+
+# The workspace forbids `unsafe`. PyO3's macros generate a little unsafe code
+# to talk to the Python interpreter, so this crate (and only this crate) uses
+# `deny` instead of `forbid`. It contains no hand-written unsafe code.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+indexing_slicing = "deny"
+arithmetic_side_effects = "deny"
+dbg_macro = "deny"
+
+[dependencies]
+klyvren-core = { path = "../klyvren-core", version = "0.1.0-alpha.1" }
+pyo3 = { version = "0.30", features = ["extension-module", "abi3-py39"] }

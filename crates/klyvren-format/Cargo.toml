@@ -1,0 +1,17 @@
+[package]
+name = "klyvren-format"
+description = "Klyvren wire format (experimental, not audited)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme = "README.md"
+
+[lints]
+workspace = true
+
+[dependencies]

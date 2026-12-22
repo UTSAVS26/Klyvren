@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+//! The command-line interface: every command and option, defined once.
+
+use std::path::PathBuf;
+
+use clap::{Args, Parser, Subcommand};
+
+/// Klyvren: seal, open, hash, derive, sign and verify.
+///
+/// EXPERIMENTAL and NOT independently audited. Do not use it to protect real
+/// secrets. Files are never overwritten. Use `-` for standard input or output.
+#[derive(Debug, Parser)]
+#[command(name = "klyvren", version, about, long_about = None)]
+pub struct Cli {
+    /// The command to run.
+    #[command(subcommand)]
+    pub command: Command,
+}
+
+/// Every command of the tool.
+#[derive(Debug, Subcommand)]
+pub enum Command {
+    /// Create a new random symmetric key file.
+    GenerateKey(GenerateKeyArgs),
+    /// Create a new signing key file and its matching public key file.
+    GenerateSigningKey(GenerateSigningKeyArgs),
+    /// Encrypt and authenticate a file with a key file or a passphrase.
+    Seal(SealArgs),
+    /// Check and decrypt a sealed file.
+    Open(OpenArgs),
+    /// Print the SHA-256 hash of a file.
+    Hash(HashArgs),
+    /// Derive a new key file from a key file and a label.
+    DeriveKey(DeriveKeyArgs),
+    /// Sign a file; writes a signature file.
+    Sign(SignArgs),
+    /// Check a file's signature.
+    Verify(VerifyArgs),
+    /// Show the public header of a sealed file (needs no key).
+    Inspect(InspectArgs),
+    /// Check this build against the published test vectors.
+    SelfTest,
+}
+
+/// Options of `generate-key`.
+#[derive(Debug, Args)]
+pub struct GenerateKeyArgs {
+    /// Where to write the new key file (must not exist).
+    #[arg(long)]
+    pub output: PathBuf,
+}
+
+/// Options of `generate-signing-key`.
+#[derive(Debug, Args)]
+pub struct GenerateSigningKeyArgs {
+    /// Where to write the secret signing key file (must not exist).
+    #[arg(long)]
+    pub secret_output: PathBuf,
+    /// Where to write the public verifying key file (must not exist).
+    #[arg(long)]
+    pub public_output: PathBuf,
+}
+
+/// How a blob's key is supplied: a key file or a passphrase.
+#[derive(Debug, Args)]
+pub struct SecretSource {
+    /// Use this key file.
+    #[arg(long, conflicts_with = "passphrase")]
+    pub key_file: Option<PathBuf>,
+    /// Use a passphrase, asked at the terminal (hidden).
+    #[arg(long)]
+    pub passphrase: bool,
+    /// With --passphrase: read the passphrase from this file instead of asking.
+    #[arg(long, requires = "passphrase")]
+    pub passphrase_file: Option<PathBuf>,
+}
+
+/// Options of `seal`.
+#[derive(Debug, Args)]
+pub struct SealArgs {
+    /// File to encrypt (`-` for standard input).
+    #[arg(long, default_value = "-")]
+    pub input: PathBuf,
+    /// Where to write the sealed file (default: standard output).
+    #[arg(long)]
+    pub output: Option<PathBuf>,
+    /// Text that binds the file to its purpose; give the same text to `open`.
+    #[arg(long, default_value = "")]
+    pub context: String,
+    /// Key file or passphrase.
+    #[command(flatten)]
+    pub secret: SecretSource,
+}
+
+/// Options of `open`.
+#[derive(Debug, Args)]
+pub struct OpenArgs {
+    /// Sealed file to open (`-` for standard input).
+    #[arg(long, default_value = "-")]
+    pub input: PathBuf,
+    /// Where to write the plaintext (default: standard output).
+    #[arg(long)]
+    pub output: Option<PathBuf>,
+    /// The context text that was used when sealing.
+    #[arg(long, default_value = "")]
+    pub context: String,
+    /// Key file or passphrase.
+    #[command(flatten)]
+    pub secret: SecretSource,
+}
+
+/// Options of `hash`.
+#[derive(Debug, Args)]
+pub struct HashArgs {
+    /// File to hash (`-` for standard input).
+    #[arg(long, default_value = "-")]
+    pub input: PathBuf,
+}
+
+/// Options of `derive-key`.
+#[derive(Debug, Args)]
+pub struct DeriveKeyArgs {
+    /// The parent key file.
+    #[arg(long)]
+    pub key_file: PathBuf,
+    /// Text naming the purpose of the new key (1 to 255 bytes).
+    #[arg(long)]
+    pub label: String,
+    /// Where to write the derived key file (must not exist).
+    #[arg(long)]
+    pub output: PathBuf,
+}
+
+/// Options of `sign`.
+#[derive(Debug, Args)]
+pub struct SignArgs {
+    /// File to sign (`-` for standard input).
+    #[arg(long, default_value = "-")]
+    pub input: PathBuf,
+    /// The signing key file.
+    #[arg(long)]
+    pub signing_key_file: PathBuf,
+    /// Text that binds the signature to its purpose; give the same to `verify`.
+    #[arg(long, default_value = "")]
+    pub context: String,
+    /// Where to write the signature file (must not exist).
+    #[arg(long)]
+    pub output: PathBuf,
+}
+
+/// Options of `verify`.
+#[derive(Debug, Args)]
+pub struct VerifyArgs {
+    /// File that was signed (`-` for standard input).
+    #[arg(long, default_value = "-")]
+    pub input: PathBuf,
+    /// The public verifying key file.
+    #[arg(long)]
+    pub verifying_key_file: PathBuf,
+    /// The signature file.
+    #[arg(long)]
+    pub signature_file: PathBuf,
+    /// The context text that was used when signing.
+    #[arg(long, default_value = "")]
+    pub context: String,
+}
+
+/// Options of `inspect`.
+#[derive(Debug, Args)]
+pub struct InspectArgs {
+    /// Sealed file to inspect (`-` for standard input).
+    #[arg(long, default_value = "-")]
+    pub input: PathBuf,
+}

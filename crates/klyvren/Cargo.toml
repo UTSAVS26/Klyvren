@@ -1,0 +1,18 @@
+[package]
+name = "klyvren"
+description = "Klyvren: a small, hard-to-misuse cryptography toolkit (experimental, not audited)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme = "README.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+klyvren-core = { path = "../klyvren-core", version = "0.1.0-alpha.1" }

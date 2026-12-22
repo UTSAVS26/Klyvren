@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+//! Steps shared by key mode and passphrase mode: build the authenticated data,
+//! encrypt, and assemble the blob (and the reverse when opening).
+
+use klyvren_format::constants::NONCE_SIZE_BYTES;
+use klyvren_format::{Header, ParsedBlob, build_associated_data, build_blob};
+
+use crate::cipher::{decrypt_with_xchacha20poly1305, encrypt_with_xchacha20poly1305};
+use crate::constants::{KEY_SIZE_BYTES, MAX_PLAINTEXT_SIZE_BYTES};
+use crate::error::Error;
+
+/// Seal `plaintext` into a blob using the already-prepared encryption key.
+///
+/// `nonce` must be fresh random bytes. Callers outside this crate never
+/// choose it; only the public sealing functions and the tests do.
+pub(crate) fn seal_into_blob(
+    header: &Header,
+    encryption_key: &[u8; KEY_SIZE_BYTES],
+    nonce: &[u8; NONCE_SIZE_BYTES],
+    plaintext: &[u8],
+    context: &[u8],
+) -> Result<Vec<u8>, Error> {
+    let plaintext_len = u64::try_from(plaintext.len()).map_err(|_| Error::OperationFailed)?;
+    if plaintext_len > MAX_PLAINTEXT_SIZE_BYTES {
+        return Err(Error::InvalidArgument);
+    }
+    let associated_data = build_associated_data(&header.to_bytes(), context)?;
+    let ciphertext_and_tag =
+        encrypt_with_xchacha20poly1305(encryption_key, nonce, &associated_data, plaintext)?;
+    Ok(build_blob(header, nonce, &ciphertext_and_tag))
+}
+
+/// Check the tag of an already-parsed blob and return the plaintext.
+pub(crate) fn open_parsed_blob(
+    parsed: &ParsedBlob<'_>,
+    encryption_key: &[u8; KEY_SIZE_BYTES],
+    context: &[u8],
+) -> Result<Vec<u8>, Error> {
+    let associated_data = build_associated_data(parsed.header_bytes, context)?;
+    decrypt_with_xchacha20poly1305(
+        encryption_key,
+        &parsed.nonce,
+        &associated_data,
+        parsed.ciphertext_and_tag,
+    )
+}

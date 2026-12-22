@@ -1,0 +1,10 @@
+# Label set to create on GitHub (Settings > Labels, or: gh label create).
+- {name: "severity: critical", color: "b60205"}
+- {name: "severity: high", color: "d93f0b"}
+- {name: "severity: medium", color: "fbca04"}
+- {name: "severity: low", color: "0e8a16"}
+- {name: "bug", color: "d73a4a"}
+- {name: "security-question", color: "5319e7"}
+- {name: "review-finding", color: "5319e7"}
+- {name: "dependencies", color: "0366d6"}
+- {name: "improvement", color: "a2eeef"}
