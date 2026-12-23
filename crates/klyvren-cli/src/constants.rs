@@ -10,6 +10,18 @@ pub const VERIFYING_KEY_FILE_PREFIX: &str = "KLYVREN-VERIFYING-KEY-V1";
 /// First word of a signature file.
 pub const SIGNATURE_FILE_PREFIX: &str = "KLYVREN-SIGNATURE-V1";
 
+/// Largest file the tool will read for sealing, opening, hashing or signing,
+/// in bytes. A sealed file is at most 2^32 - 1 bytes of data plus a small
+/// header and tag, so this is that plus 1 KiB of room.
+pub const MAX_INPUT_SIZE_BYTES: u64 = 4_294_967_295 + 1024;
+/// Largest key, signature or passphrase file the tool will read, in bytes.
+pub const MAX_SMALL_FILE_SIZE_BYTES: u64 = 4096;
+
+/// KiB in one MiB, for converting the `--max-memory-mib` option.
+pub const KIB_PER_MIB: u32 = 1024;
+/// Default for `--max-memory-mib` when opening (matches the library default).
+pub const DEFAULT_OPEN_MAX_MEMORY_MIB: u32 = 256;
+
 /// Path value that means "standard input" or "standard output".
 pub const STDIO_PATH_MARKER: &str = "-";
 

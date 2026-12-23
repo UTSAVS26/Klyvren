@@ -18,12 +18,13 @@ pub mod self_test;
 pub mod signing;
 
 pub use error::Error;
-pub use hashing::sha256;
+pub use hashing::{sha256, sha256_reader};
 pub use key::Key;
 pub use key_derivation::derive_key;
 pub use key_sealing::{open_with_key, seal_with_key};
 pub use passphrase_sealing::{
-    PassphraseCost, open_with_passphrase, seal_with_passphrase, seal_with_passphrase_and_cost,
+    OpenPolicy, PassphraseCost, open_with_passphrase, open_with_passphrase_and_policy,
+    seal_with_passphrase, seal_with_passphrase_and_cost,
 };
 pub use self_test::{SelfTestFailure, SelfTestReport, run_self_test};
 pub use signing::{Signature, SigningKey, VerifyingKey, sign, verify};

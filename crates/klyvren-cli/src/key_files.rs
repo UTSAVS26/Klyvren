@@ -15,7 +15,7 @@ use crate::cli_error::CliError;
 use crate::constants::{
     KEY_FILE_PREFIX, SIGNATURE_FILE_PREFIX, SIGNING_KEY_FILE_PREFIX, VERIFYING_KEY_FILE_PREFIX,
 };
-use crate::file_io::{read_input, write_new_file};
+use crate::file_io::{read_small_input, write_new_file};
 
 /// Turn bytes into the one-line file text.
 fn encode_line(prefix: &str, bytes: &[u8]) -> String {
@@ -35,7 +35,7 @@ fn decode_line<const N: usize>(prefix: &str, text: &str) -> Result<Zeroizing<[u8
 }
 
 fn read_text(path: &Path) -> Result<Zeroizing<String>, CliError> {
-    let bytes = Zeroizing::new(read_input(path)?);
+    let bytes = Zeroizing::new(read_small_input(path)?);
     let text = String::from_utf8(bytes.to_vec())
         .map_err(|_| CliError::file("not a valid Klyvren key or signature file"))?;
     Ok(Zeroizing::new(text))

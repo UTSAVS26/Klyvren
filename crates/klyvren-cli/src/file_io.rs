@@ -3,34 +3,61 @@
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::cli_error::CliError;
-use crate::constants::STDIO_PATH_MARKER;
+use crate::constants::{MAX_INPUT_SIZE_BYTES, MAX_SMALL_FILE_SIZE_BYTES, STDIO_PATH_MARKER};
 
 fn is_stdio(path: &Path) -> bool {
     path.as_os_str() == STDIO_PATH_MARKER
 }
 
-/// Read a whole file, or standard input if the path is `-`.
+/// Read a whole file, or standard input if the path is `-`, refusing more
+/// than [`MAX_INPUT_SIZE_BYTES`].
 pub fn read_input(path: &Path) -> Result<Vec<u8>, CliError> {
+    read_input_limited(path, MAX_INPUT_SIZE_BYTES)
+}
+
+/// Read a small file (key, signature, passphrase), refusing more than
+/// [`MAX_SMALL_FILE_SIZE_BYTES`].
+pub fn read_small_input(path: &Path) -> Result<Vec<u8>, CliError> {
+    read_input_limited(path, MAX_SMALL_FILE_SIZE_BYTES)
+}
+
+/// Open a file (or standard input for `-`) for streaming reads.
+pub fn open_input(path: &Path) -> Result<Box<dyn Read>, CliError> {
     if is_stdio(path) {
-        let mut data = Vec::new();
-        io::stdin()
-            .read_to_end(&mut data)
-            .map_err(|_| CliError::file("could not read standard input"))?;
-        Ok(data)
+        Ok(Box::new(io::stdin()))
     } else {
-        fs::read(path)
+        File::open(path)
+            .map(|f| Box::new(f) as Box<dyn Read>)
             .map_err(|e| CliError::file(format!("could not read {}: {}", path.display(), e.kind())))
     }
 }
 
+/// Read at most `limit` bytes; one byte more means the input is too large.
+fn read_input_limited(path: &Path, limit: u64) -> Result<Vec<u8>, CliError> {
+    let mut reader = open_input(path)?.take(limit.saturating_add(1));
+    let mut data = Vec::new();
+    reader
+        .read_to_end(&mut data)
+        .map_err(|_| CliError::file("could not read the input"))?;
+    if u64::try_from(data.len()).map_or(true, |len| len > limit) {
+        zeroize::Zeroize::zeroize(&mut data);
+        return Err(CliError::file(format!(
+            "input is larger than the {limit}-byte limit"
+        )));
+    }
+    Ok(data)
+}
+
 /// Write `data` to a new file, or to standard output if `path` is `None` or `-`.
-/// An existing file is never overwritten.
-pub fn write_output(path: Option<&Path>, data: &[u8]) -> Result<(), CliError> {
+/// An existing file is never overwritten. File output is owner-only when
+/// `owner_only` is set (use it for decrypted data).
+pub fn write_output(path: Option<&Path>, data: &[u8], owner_only: bool) -> Result<(), CliError> {
     match path {
-        Some(path) if !is_stdio(path) => write_new_file(path, data, false),
+        Some(path) if !is_stdio(path) => write_new_file(path, data, owner_only),
         _ => io::stdout()
             .write_all(data)
             .and_then(|()| io::stdout().flush())
@@ -38,14 +65,47 @@ pub fn write_output(path: Option<&Path>, data: &[u8]) -> Result<(), CliError> {
     }
 }
 
-/// Create a new file with `data`. If `owner_only` is set, only the current user
-/// can read it (on Unix; on Windows the folder's permissions apply).
-/// Fails if the file already exists, so nothing is ever overwritten.
+/// Create a new file with `data`, all or nothing.
+///
+/// The data is written to a temporary file next to the target and then linked
+/// into place, so the target never exists half-written, and an existing file
+/// is never overwritten. If `owner_only` is set, only the current user can
+/// read it (on Unix; on Windows the folder's permissions apply).
 pub fn write_new_file(path: &Path, data: &[u8], owner_only: bool) -> Result<(), CliError> {
-    let mut file = create_new(path, owner_only)?;
+    let temp_path = temporary_path_beside(path)?;
+    let result = write_temp_then_link(&temp_path, path, data, owner_only);
+    let _ = fs::remove_file(&temp_path);
+    result
+}
+
+fn write_temp_then_link(
+    temp_path: &Path,
+    path: &Path,
+    data: &[u8],
+    owner_only: bool,
+) -> Result<(), CliError> {
+    let mut file = create_new(temp_path, owner_only)?;
     file.write_all(data)
-        .and_then(|()| file.flush())
-        .map_err(|e| CliError::file(format!("could not write {}: {}", path.display(), e.kind())))
+        .and_then(|()| file.sync_all())
+        .map_err(|e| CliError::file(format!("could not write {}: {}", path.display(), e.kind())))?;
+    drop(file);
+    // `hard_link` fails if `path` exists, so this never overwrites.
+    fs::hard_link(temp_path, path).map_err(|e| open_error(path, &e))
+}
+
+/// A fresh file name in the same folder as `path`. It cannot clobber anything:
+/// the temporary file is created with `create_new`, which also refuses a
+/// symbolic link planted at that name.
+fn temporary_path_beside(path: &Path) -> Result<PathBuf, CliError> {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.subsec_nanos());
+    let tag = format!("{}-{nanos:08x}", std::process::id());
+    let name = path
+        .file_name()
+        .ok_or_else(|| CliError::file("the output path has no file name"))?
+        .to_string_lossy();
+    Ok(path.with_file_name(format!(".{name}.{tag}.tmp")))
 }
 
 #[cfg(unix)]
@@ -80,5 +140,50 @@ fn open_error(path: &Path, error: &io::Error) -> CliError {
             path.display(),
             error.kind()
         ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+    use super::*;
+
+    #[test]
+    fn a_new_file_is_written_whole_and_leaves_no_temporary_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("out.bin");
+        write_new_file(&target, b"data", true).unwrap();
+        assert_eq!(fs::read(&target).unwrap(), b"data");
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn an_existing_file_is_never_overwritten_and_nothing_is_left_behind() {
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("out.bin");
+        fs::write(&target, b"old").unwrap();
+        assert!(write_new_file(&target, b"new", false).is_err());
+        assert_eq!(fs::read(&target).unwrap(), b"old");
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn input_over_the_limit_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("big");
+        fs::write(&file, [0u8; 10]).unwrap();
+        assert!(read_input_limited(&file, 10).is_ok());
+        assert!(read_input_limited(&file, 9).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn owner_only_files_are_mode_0600() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("secret");
+        write_new_file(&target, b"x", true).unwrap();
+        let mode = fs::metadata(&target).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
     }
 }

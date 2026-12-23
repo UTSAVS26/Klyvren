@@ -18,7 +18,7 @@ pub(crate) fn encrypt_with_xchacha20poly1305(
     associated_data: &[u8],
     plaintext: &[u8],
 ) -> Result<Vec<u8>, Error> {
-    let cipher = XChaCha20Poly1305::new(&(*key).into());
+    let cipher = XChaCha20Poly1305::new_from_slice(key).map_err(|_| Error::OperationFailed)?;
     cipher
         .encrypt(
             &(*nonce).into(),
@@ -37,7 +37,7 @@ pub(crate) fn decrypt_with_xchacha20poly1305(
     associated_data: &[u8],
     ciphertext_and_tag: &[u8],
 ) -> Result<Vec<u8>, Error> {
-    let cipher = XChaCha20Poly1305::new(&(*key).into());
+    let cipher = XChaCha20Poly1305::new_from_slice(key).map_err(|_| Error::OperationFailed)?;
     cipher
         .decrypt(
             &(*nonce).into(),

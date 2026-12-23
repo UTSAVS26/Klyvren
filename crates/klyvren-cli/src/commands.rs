@@ -2,8 +2,8 @@
 //! What each command does. Each function maps one command to library calls.
 
 use klyvren_core::{
-    Key, SigningKey, derive_key, open_with_key, open_with_passphrase, run_self_test, seal_with_key,
-    seal_with_passphrase, sha256, sign, verify,
+    Key, OpenPolicy, SigningKey, derive_key, open_with_key, open_with_passphrase_and_policy,
+    run_self_test, seal_with_key, seal_with_passphrase, sha256_reader, sign, verify,
 };
 use klyvren_format::{Header, parse_blob};
 
@@ -12,7 +12,8 @@ use crate::cli_args::{
     SealArgs, SecretSource, SignArgs, VerifyArgs,
 };
 use crate::cli_error::CliError;
-use crate::file_io::{read_input, write_output};
+use crate::constants::KIB_PER_MIB;
+use crate::file_io::{open_input, read_input, write_output};
 use crate::key_files::{
     read_key, read_signature, read_signing_key, read_verifying_key, write_key, write_signature,
     write_signing_key, write_verifying_key,
@@ -30,7 +31,12 @@ pub fn generate_key(args: &GenerateKeyArgs) -> Result<(), CliError> {
 pub fn generate_signing_key(args: &GenerateSigningKeyArgs) -> Result<(), CliError> {
     let key = SigningKey::generate()?;
     write_signing_key(&args.secret_output, &key)?;
-    write_verifying_key(&args.public_output, &key.verifying_key())?;
+    // All or nothing: if the public key cannot be written, do not leave a
+    // lone secret key behind.
+    if let Err(error) = write_verifying_key(&args.public_output, &key.verifying_key()) {
+        let _ = std::fs::remove_file(&args.secret_output);
+        return Err(error);
+    }
     println!("wrote signing key {}", args.secret_output.display());
     println!("wrote public key {}", args.public_output.display());
     Ok(())
@@ -65,23 +71,31 @@ pub fn seal(args: &SealArgs) -> Result<(), CliError> {
             seal_with_passphrase(pass, &plaintext, args.context.as_bytes())?
         }
     };
-    write_output(args.output.as_deref(), &blob)
+    write_output(args.output.as_deref(), &blob, false)
 }
 
 /// `open`
 pub fn open(args: &OpenArgs) -> Result<(), CliError> {
     let secret = choose_secret(&args.secret, false)?;
     let blob = read_input(&args.input)?;
-    let plaintext = match &secret {
-        Secret::Key(key) => open_with_key(key, &blob, args.context.as_bytes())?,
-        Secret::Passphrase(pass) => open_with_passphrase(pass, &blob, args.context.as_bytes())?,
+    let policy = OpenPolicy {
+        max_memory_kib: args.max_memory_mib.saturating_mul(KIB_PER_MIB),
+        ..OpenPolicy::default()
     };
-    write_output(args.output.as_deref(), &plaintext)
+    let plaintext = zeroize::Zeroizing::new(match &secret {
+        Secret::Key(key) => open_with_key(key, &blob, args.context.as_bytes())?,
+        Secret::Passphrase(pass) => {
+            open_with_passphrase_and_policy(pass, &blob, args.context.as_bytes(), policy)?
+        }
+    });
+    // Decrypted data is private: a new file is readable by its owner only.
+    write_output(args.output.as_deref(), &plaintext, true)
 }
 
 /// `hash`
 pub fn hash(args: &HashArgs) -> Result<(), CliError> {
-    let digest = sha256(&read_input(&args.input)?);
+    let digest = sha256_reader(open_input(&args.input)?)
+        .map_err(|_| CliError::file("could not read the input"))?;
     let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
     println!("{hex}");
     Ok(())

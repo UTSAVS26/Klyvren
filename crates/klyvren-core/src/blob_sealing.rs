@@ -2,7 +2,7 @@
 //! Steps shared by key mode and passphrase mode: build the authenticated data,
 //! encrypt, and assemble the blob (and the reverse when opening).
 
-use klyvren_format::constants::NONCE_SIZE_BYTES;
+use klyvren_format::constants::{AUTH_TAG_SIZE_BYTES, NONCE_SIZE_BYTES};
 use klyvren_format::{Header, ParsedBlob, build_associated_data, build_blob};
 
 use crate::cipher::{decrypt_with_xchacha20poly1305, encrypt_with_xchacha20poly1305};
@@ -36,6 +36,14 @@ pub(crate) fn open_parsed_blob(
     encryption_key: &[u8; KEY_SIZE_BYTES],
     context: &[u8],
 ) -> Result<Vec<u8>, Error> {
+    // A blob that could not have been produced by sealing is refused before
+    // any decryption work, mirroring the limit enforced when sealing.
+    let ciphertext_len = u64::try_from(parsed.ciphertext_and_tag.len())
+        .map_err(|_| Error::OperationFailed)?
+        .saturating_sub(AUTH_TAG_SIZE_BYTES as u64);
+    if ciphertext_len > MAX_PLAINTEXT_SIZE_BYTES {
+        return Err(Error::OperationFailed);
+    }
     let associated_data = build_associated_data(parsed.header_bytes, context)?;
     decrypt_with_xchacha20poly1305(
         encryption_key,
