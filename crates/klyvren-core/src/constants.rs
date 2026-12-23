@@ -30,6 +30,9 @@ pub const SHA256_HASH_SIZE_BYTES: usize = 32;
 /// Largest plaintext that can be sealed, in bytes (2^32 - 1).
 pub const MAX_PLAINTEXT_SIZE_BYTES: u64 = u32::MAX as u64;
 
+/// Bytes read at a time when hashing a stream (64 KiB).
+pub const HASH_READ_CHUNK_SIZE_BYTES: usize = 65_536;
+
 // ---------------------------------------------------------------------------
 // 2b. Default limits when opening passphrase blobs
 // ---------------------------------------------------------------------------

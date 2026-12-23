@@ -18,7 +18,7 @@ pub mod self_test;
 pub mod signing;
 
 pub use error::Error;
-pub use hashing::sha256;
+pub use hashing::{sha256, sha256_reader};
 pub use key::Key;
 pub use key_derivation::derive_key;
 pub use key_sealing::{open_with_key, seal_with_key};
