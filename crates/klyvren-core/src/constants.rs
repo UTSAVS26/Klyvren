@@ -31,6 +31,22 @@ pub const SHA256_HASH_SIZE_BYTES: usize = 32;
 pub const MAX_PLAINTEXT_SIZE_BYTES: u64 = u32::MAX as u64;
 
 // ---------------------------------------------------------------------------
+// 2b. Default limits when opening passphrase blobs
+// ---------------------------------------------------------------------------
+//
+// A blob's header chooses how much work Argon2 does, and that work runs
+// before the blob can be authenticated. These limits let the caller refuse
+// absurd settings from an untrusted blob. They sit inside the hard limits of
+// the format (`klyvren_format::constants`).
+
+/// Most Argon2 memory accepted by default when opening, in KiB (256 MiB).
+pub const OPEN_DEFAULT_MAX_MEMORY_KIB: u32 = 262_144;
+/// Most Argon2 iterations accepted by default when opening.
+pub const OPEN_DEFAULT_MAX_ITERATIONS: u32 = 10;
+/// Most Argon2 lanes accepted by default when opening.
+pub const OPEN_DEFAULT_MAX_LANES: u32 = 4;
+
+// ---------------------------------------------------------------------------
 // 3. Key derivation (`derive_key`)
 // ---------------------------------------------------------------------------
 

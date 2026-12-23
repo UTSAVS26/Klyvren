@@ -14,7 +14,10 @@ use klyvren_format::{Header, PasswordParams, parse_blob};
 use zeroize::Zeroizing;
 
 use crate::blob_sealing::{open_parsed_blob, seal_into_blob};
-use crate::constants::KEY_SIZE_BYTES;
+use crate::constants::{
+    KEY_SIZE_BYTES, OPEN_DEFAULT_MAX_ITERATIONS, OPEN_DEFAULT_MAX_LANES,
+    OPEN_DEFAULT_MAX_MEMORY_KIB,
+};
 use crate::error::Error;
 use crate::random::generate_random_array;
 
@@ -40,6 +43,42 @@ impl Default for PassphraseCost {
             iterations: ARGON2_DEFAULT_ITERATIONS,
             lanes: ARGON2_DEFAULT_LANES,
         }
+    }
+}
+
+/// The most Argon2 work a blob may ask for when it is opened.
+///
+/// The settings are read from the blob, and Argon2 runs *before* the blob can
+/// be checked, so a hostile blob could otherwise demand a gigabyte of memory.
+/// A blob asking for more than the policy allows is refused without running
+/// Argon2. The defaults (256 MiB, 10 iterations, 4 lanes) comfortably cover
+/// anything sealed with the default [`PassphraseCost`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OpenPolicy {
+    /// Most memory accepted, in KiB.
+    pub max_memory_kib: u32,
+    /// Most iterations accepted.
+    pub max_iterations: u32,
+    /// Most lanes accepted.
+    pub max_lanes: u32,
+}
+
+impl Default for OpenPolicy {
+    fn default() -> Self {
+        Self {
+            max_memory_kib: OPEN_DEFAULT_MAX_MEMORY_KIB,
+            max_iterations: OPEN_DEFAULT_MAX_ITERATIONS,
+            max_lanes: OPEN_DEFAULT_MAX_LANES,
+        }
+    }
+}
+
+impl OpenPolicy {
+    /// True if `params` asks for no more work than this policy allows.
+    fn allows(&self, params: &PasswordParams) -> bool {
+        params.memory_kib <= self.max_memory_kib
+            && params.iterations <= self.max_iterations
+            && params.lanes <= self.max_lanes
     }
 }
 
@@ -114,16 +153,42 @@ pub(crate) fn seal_with_params_and_nonce(
 /// # Errors
 /// [`Error::OperationFailed`] for every failure: a wrong passphrase or
 /// context, a modified or truncated blob, Argon2 settings outside the allowed
-/// limits, or a blob that is not a passphrase-mode Klyvren blob.
+/// limits or above the default [`OpenPolicy`], or a blob that is not a
+/// passphrase-mode Klyvren blob. Use [`open_with_passphrase_and_policy`] to
+/// accept blobs sealed with heavier settings.
 pub fn open_with_passphrase(
     passphrase: &[u8],
     blob: &[u8],
     context: &[u8],
 ) -> Result<Vec<u8>, Error> {
+    open_with_passphrase_and_policy(passphrase, blob, context, OpenPolicy::default())
+}
+
+/// Like [`open_with_passphrase`], with an explicit [`OpenPolicy`].
+///
+/// # Errors
+/// As [`open_with_passphrase`]; the policy replaces the default one.
+///
+/// # Examples
+/// ```
+/// use klyvren_core::{OpenPolicy, open_with_passphrase_and_policy, seal_with_passphrase};
+/// let blob = seal_with_passphrase(b"pw", b"hi", b"").unwrap();
+/// let strict = OpenPolicy { max_memory_kib: 1024, ..OpenPolicy::default() };
+/// assert!(open_with_passphrase_and_policy(b"pw", &blob, b"", strict).is_err());
+/// ```
+pub fn open_with_passphrase_and_policy(
+    passphrase: &[u8],
+    blob: &[u8],
+    context: &[u8],
+    policy: OpenPolicy,
+) -> Result<Vec<u8>, Error> {
     let parsed = parse_blob(blob)?;
     let Header::Passphrase(params) = &parsed.header else {
         return Err(Error::OperationFailed);
     };
+    if !policy.allows(params) {
+        return Err(Error::OperationFailed);
+    }
     let encryption_key = derive_key_from_passphrase(passphrase, params)?;
     open_parsed_blob(&parsed, &encryption_key, context)
 }
@@ -212,6 +277,38 @@ mod tests {
         let blob =
             klyvren_format::build_blob(&Header::Passphrase(weak), &[0; NONCE_SIZE_BYTES], &[0; 16]);
         assert!(open_with_passphrase(b"pw", &blob, b"").is_err());
+    }
+
+    #[test]
+    fn a_blob_above_the_open_policy_is_refused_before_argon2_runs() {
+        // 1 GiB of memory is legal in the format but far above the default
+        // policy. If Argon2 ran, this test would take seconds and gigabytes.
+        let heavy = PasswordParams {
+            memory_kib: klyvren_format::constants::ARGON2_MAX_MEMORY_KIB,
+            iterations: 100,
+            lanes: 1,
+            salt: [0; PASSWORD_SALT_SIZE_BYTES],
+        };
+        let blob = klyvren_format::build_blob(
+            &Header::Passphrase(heavy),
+            &[0; NONCE_SIZE_BYTES],
+            &[0; 16],
+        );
+        let started = std::time::Instant::now();
+        assert!(open_with_passphrase(b"pw", &blob, b"").is_err());
+        assert!(started.elapsed() < std::time::Duration::from_millis(500));
+    }
+
+    #[test]
+    fn a_custom_policy_can_allow_or_refuse() {
+        let blob = seal_with_passphrase_and_cost(b"pw", b"x", b"", CHEAP).unwrap();
+        let strict = OpenPolicy {
+            max_iterations: 1,
+            ..OpenPolicy::default()
+        };
+        assert!(open_with_passphrase_and_policy(b"pw", &blob, b"", strict).is_err());
+        let ok = open_with_passphrase_and_policy(b"pw", &blob, b"", OpenPolicy::default());
+        assert_eq!(ok.unwrap(), b"x");
     }
 
     #[test]
