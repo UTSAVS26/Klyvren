@@ -2,9 +2,9 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Pre-release versions may change without notice.
 
-## [Unreleased] (0.1.0-alpha.2)
+## [0.1.0-alpha.2] - 2026-12-23
 
-A security-hardening release that follows an outside review of alpha.1. alpha.1 will be yanked once this is published, so new installs get the fixes.
+A security-hardening release that follows an outside review of alpha.1. alpha.1 is yanked with this release, so new installs get the fixes. The file format is unchanged: blobs sealed by alpha.1 still open (see the passphrase note below).
 
 ### Security
 - **Opening passphrase blobs is bounded.** The Argon2 settings in a blob run before the blob can be checked, so a hostile blob could demand up to 1 GiB of memory and 100 passes. Opening now refuses anything above an `OpenPolicy` (default 256 MiB, 10 passes, 4 lanes) before any work is done. `open_with_passphrase_and_policy`, `--max-memory-mib` and `max_memory_mib` choose another limit.

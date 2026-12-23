@@ -15,4 +15,4 @@ readme = "README.md"
 workspace = true
 
 [dependencies]
-klyvren-core = { path = "../klyvren-core", version = "0.1.0-alpha.1" }
+klyvren-core = { path = "../klyvren-core", version = "0.1.0-alpha.2" }

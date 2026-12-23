@@ -25,7 +25,7 @@ Seal data with a key or a passphrase, hash, derive keys, sign and verify, with o
 |---|---|
 | Rust | `cargo add klyvren` |
 | Python (3.9+) | `pip install klyvren` |
-| Command line | `cargo install klyvren-cli` (installs the `klyvren` program) |
+| Command line | `cargo install klyvren-cli --version 0.1.0-alpha.2` (installs the `klyvren` program; the version is needed while only pre-releases exist) |
 
 ## Use it
 

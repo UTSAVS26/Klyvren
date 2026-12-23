@@ -22,8 +22,8 @@ doc = false
 workspace = true
 
 [dependencies]
-klyvren-core = { path = "../klyvren-core", version = "0.1.0-alpha.1" }
-klyvren-format = { path = "../klyvren-format", version = "0.1.0-alpha.1" }
+klyvren-core = { path = "../klyvren-core", version = "0.1.0-alpha.2" }
+klyvren-format = { path = "../klyvren-format", version = "0.1.0-alpha.2" }
 clap = { version = "4", features = ["derive"] }
 base64 = "0.23"
 rpassword = "7"
