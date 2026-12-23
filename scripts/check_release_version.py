@@ -24,6 +24,14 @@ def read_version(path: Path) -> str:
     return match.group(1)
 
 
+def read_init_version(path: Path) -> str:
+    """Return the `__version__ = "..."` value of the Python package."""
+    match = re.search(r'^__version__\s*=\s*"([^"]+)"', path.read_text(encoding="utf-8"), re.M)
+    if not match:
+        sys.exit(f"no __version__ found in {path}")
+    return match.group(1)
+
+
 def to_python_version(rust_version: str) -> str:
     """Write a Cargo version the way PEP 440 wants it: 0.1.0-alpha.2 -> 0.1.0a2."""
     match = re.fullmatch(r"(\d+\.\d+\.\d+)(?:-(alpha|beta|rc)\.(\d+))?", rust_version)
@@ -40,6 +48,7 @@ def main() -> int:
     tag = sys.argv[1].removeprefix("refs/tags/")
     rust_version = read_version(ROOT / "Cargo.toml")
     python_version = read_version(ROOT / "crates/klyvren-python/pyproject.toml")
+    init_version = read_init_version(ROOT / "crates/klyvren-python/python/klyvren/__init__.py")
     problems = []
     if tag != f"v{rust_version}":
         problems.append(f"tag {tag} does not match Cargo.toml version v{rust_version}")
@@ -47,6 +56,11 @@ def main() -> int:
         problems.append(
             f"pyproject.toml version {python_version} does not match "
             f"{to_python_version(rust_version)} (from Cargo.toml {rust_version})"
+        )
+    if init_version != to_python_version(rust_version):
+        problems.append(
+            f"klyvren/__init__.py __version__ {init_version} does not match "
+            f"{to_python_version(rust_version)}"
         )
     for problem in problems:
         print(f"error: {problem}")

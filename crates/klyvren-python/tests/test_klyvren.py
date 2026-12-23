@@ -61,3 +61,66 @@ def test_wrong_key_length_is_a_value_error():
 def test_self_test():
     checks, vectors_hash = klyvren.self_test()
     assert checks > 100 and len(vectors_hash) == 64
+
+
+def test_key_handle_is_opaque_and_interchangeable_with_bytes():
+    key = klyvren.Key.generate()
+    assert repr(key) == "Key(..)"
+    blob = klyvren.seal_with_key(key, b"hello", b"c")
+    assert klyvren.open_with_key(key.export(), blob, b"c") == b"hello"
+    assert klyvren.open_with_key(klyvren.Key.from_bytes(key.export()), blob, b"c") == b"hello"
+    with pytest.raises(ValueError):
+        klyvren.Key.from_bytes(b"short")
+    with pytest.raises(TypeError):
+        klyvren.seal_with_key(12345, b"x")
+
+
+def test_derive_key_returns_the_type_it_was_given():
+    parent = klyvren.Key.generate()
+    assert isinstance(klyvren.derive_key(parent, b"a"), klyvren.Key)
+    assert isinstance(klyvren.derive_key(parent.export(), b"a"), bytes)
+    assert klyvren.derive_key(parent, b"a").export() == klyvren.derive_key(parent.export(), b"a")
+
+
+def test_text_passphrases_are_normalised_but_bytes_are_exact():
+    composed, decomposed = "caf\u00e9", "cafe\u0301"
+    blob = klyvren.seal_with_passphrase(composed, b"x", memory_kib=19456, iterations=2)
+    assert klyvren.open_with_passphrase(decomposed, blob) == b"x"
+    with pytest.raises(klyvren.KlyvrenError):
+        klyvren.open_with_passphrase(decomposed.encode(), blob)
+    with pytest.raises(TypeError):
+        klyvren.open_with_passphrase(12345, blob)
+
+
+def test_passphrase_cost_settings_and_open_limit():
+    blob = klyvren.seal_with_passphrase(b"pw", b"x", memory_kib=32768, iterations=2)
+    assert klyvren.open_with_passphrase(b"pw", blob) == b"x"
+    with pytest.raises(klyvren.KlyvrenError):
+        klyvren.open_with_passphrase(b"pw", blob, max_memory_mib=16)
+    assert klyvren.open_with_passphrase(b"pw", blob, max_memory_mib=32) == b"x"
+    with pytest.raises(ValueError):
+        klyvren.seal_with_passphrase(b"pw", b"x", memory_kib=8)
+
+
+def test_other_threads_run_while_argon2_works():
+    import threading
+    import time
+
+    ticks = []
+    stop = threading.Event()
+
+    def tick():
+        while not stop.is_set():
+            ticks.append(time.perf_counter())
+            time.sleep(0.001)
+
+    worker = threading.Thread(target=tick)
+    worker.start()
+    try:
+        klyvren.seal_with_passphrase(b"pw", b"x", memory_kib=131072, iterations=4)
+    finally:
+        stop.set()
+        worker.join()
+    # If the interpreter lock were held for the whole call, the ticker could
+    # not have run more than a couple of times.
+    assert len(ticks) > 5
