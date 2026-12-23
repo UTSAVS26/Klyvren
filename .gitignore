@@ -13,3 +13,4 @@ __pycache__/
 *.pdb
 *.so
 *.dylib
+.venv-check/
