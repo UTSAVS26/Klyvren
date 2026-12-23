@@ -178,6 +178,24 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
+    fn a_symbolic_link_at_the_output_path_is_never_followed() {
+        let dir = tempfile::tempdir().unwrap();
+        let victim = dir.path().join("victim");
+        let link = dir.path().join("out.bin");
+        // One link to an existing file, one to a path that does not exist yet.
+        fs::write(&victim, b"keep").unwrap();
+        std::os::unix::fs::symlink(&victim, &link).unwrap();
+        assert!(write_new_file(&link, b"attack", false).is_err());
+        assert_eq!(fs::read(&victim).unwrap(), b"keep");
+        fs::remove_file(&link).unwrap();
+        let missing = dir.path().join("missing");
+        std::os::unix::fs::symlink(&missing, &link).unwrap();
+        assert!(write_new_file(&link, b"attack", false).is_err());
+        assert!(!missing.exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
     fn owner_only_files_are_mode_0600() {
         use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().unwrap();
