@@ -46,4 +46,4 @@ __all__ = [
     "verify",
     "verifying_key_from_signing_key",
 ]
-__version__ = "0.1.0a1"
+__version__ = "0.1.0a2"

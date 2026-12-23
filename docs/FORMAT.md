@@ -1,6 +1,6 @@
 # Klyvren format and algorithms, version 1
 
-Status: version 1, 0.1.0-alpha.1 (experimental, not audited). This document is the specification that the code and the test vectors are checked against. If code and this document disagree, that is a bug in one of them.
+Status: version 1, 0.1.0-alpha.2 (experimental, not audited). This document is the specification that the code and the test vectors are checked against. If code and this document disagree, that is a bug in one of them.
 
 Conventions: all integers are **big-endian**. "MUST" and "MUST NOT" are used in the RFC 2119 sense. `||` is concatenation. `u8`, `u16`, `u32`, `u64` are unsigned integers of that many bits.
 
