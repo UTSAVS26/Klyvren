@@ -168,6 +168,22 @@ jobs:
           maturin develop --release
           pytest tests
 
+  sdist:
+    name: sdist (build the source package)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the source distribution the way the release does
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install maturin
+          cd crates/klyvren-python
+          ../../.venv/bin/maturin sdist --out dist
+          test -n "$(ls dist/*.tar.gz)"
+
   vectors:
     name: vectors
     runs-on: ubuntu-latest

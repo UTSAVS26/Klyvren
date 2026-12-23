@@ -112,7 +112,9 @@ jobs:
   sdist:
     name: source distribution
     needs: gate
-    runs-on: ubuntu-latest
+    # Pinned: on ubuntu-latest (now Ubuntu 26.04) `maturin sdist` stopped
+    # printing and never finished. 24.04 is the image it last worked on.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
