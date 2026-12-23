@@ -1,0 +1,33 @@
+[package]
+name = "klyvren-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+klyvren-core = { path = "../crates/klyvren-core" }
+klyvren-format = { path = "../crates/klyvren-format" }
+
+[[bin]]
+name = "parse_blob"
+path = "fuzz_targets/parse_blob.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "open_with_key"
+path = "fuzz_targets/open_with_key.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "open_with_passphrase"
+path = "fuzz_targets/open_with_passphrase.rs"
+test = false
+doc = false
+
+[workspace]

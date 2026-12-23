@@ -14,3 +14,8 @@ __pycache__/
 *.so
 *.dylib
 .venv-check/
+
+# Fuzzing: build output, saved inputs and crash files
+fuzz/target/
+fuzz/corpus/
+fuzz/artifacts/
