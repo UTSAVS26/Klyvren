@@ -45,7 +45,7 @@ assert_eq!(plain, b"attack at dawn");
 ```python
 import klyvren
 
-key = klyvren.generate_key()
+key = klyvren.Key.generate()   # kept in Rust memory; prints as Key(..)
 blob = klyvren.seal_with_key(key, b"attack at dawn", b"orders/1")
 assert klyvren.open_with_key(key, blob, b"orders/1") == b"attack at dawn"
 ```
@@ -80,7 +80,7 @@ Every algorithm is an existing, widely reviewed one, used as published. There is
 | Signatures | Ed25519 | strict verification, bound to a context |
 | Randomness | the operating system | fails closed |
 
-The encryption, hashing and key derivation are expected to stay secure against known quantum attacks at these key sizes. **Ed25519 signatures are not quantum-resistant.** A hybrid suite that also uses post-quantum algorithms is planned; the file format already reserves room for it.
+A quantum computer running Grover's algorithm roughly halves the strength of a symmetric key, so a 256-bit key keeps about 128 bits of security; the hashing and key derivation keep a similar margin. **Ed25519 signatures are not quantum-resistant** (Shor's algorithm breaks them). A hybrid suite that also uses post-quantum algorithms is planned; the file format already reserves room for it.
 
 ## Check it yourself
 
@@ -95,7 +95,9 @@ You do not have to trust the authors.
 - **No nonce argument.** Every seal draws a fresh random nonce. You cannot pass one in.
 - **The header is authenticated.** A blob cannot be downgraded to another mode or algorithm set.
 - **One error.** A wrong key, a wrong context and tampered data all give the same message and exit code, so failures reveal nothing.
-- **Weak settings are refused.** A tampered passphrase header cannot lower the password-hashing cost, or ask for unbounded memory.
+- **Weak or absurd settings are refused.** A tampered passphrase header cannot lower the password-hashing cost, and a blob cannot make you spend more than 256 MiB of memory unless you raise the limit yourself (`--max-memory-mib` on the command line, `max_memory_mib` in Python, `OpenPolicy` in Rust).
+- **Typed passphrases match everywhere.** The command-line tool and the Python package normalise text passphrases to Unicode NFKC, so the same passphrase typed on another system still opens the file. The Rust library uses the bytes exactly as given.
+- **Files are written safely.** The command-line tool never overwrites a file, writes each file completely or not at all, and makes decrypted output readable only by its owner.
 - **Keys stay quiet.** Keys are wiped when dropped and never printed or logged. Rust's `Debug` shows `Key(..)`.
 - **No panics on bad input.** Library code may not use `unwrap`, `expect`, `panic`, unchecked indexing or unchecked arithmetic. The compiler and CI enforce it.
 - **No `unsafe`** in the Rust libraries. The Python binding crate allows only what PyO3's macros generate.

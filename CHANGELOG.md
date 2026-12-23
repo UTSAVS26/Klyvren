@@ -2,6 +2,29 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Pre-release versions may change without notice.
 
+## [Unreleased] (0.1.0-alpha.2)
+
+A security-hardening release that follows an outside review of alpha.1. alpha.1 will be yanked once this is published, so new installs get the fixes.
+
+### Security
+- **Opening passphrase blobs is bounded.** The Argon2 settings in a blob run before the blob can be checked, so a hostile blob could demand up to 1 GiB of memory and 100 passes. Opening now refuses anything above an `OpenPolicy` (default 256 MiB, 10 passes, 4 lanes) before any work is done. `open_with_passphrase_and_policy`, `--max-memory-mib` and `max_memory_mib` choose another limit.
+- **Opening refuses ciphertext longer than 2^32 - 1 bytes**, the same limit sealing already had.
+- **`klyvren open` writes decrypted files readable by their owner only** (Unix) and wipes the plaintext buffer afterwards.
+- **Key material is wiped more thoroughly:** the `zeroize` feature is on for the cipher and Argon2 crates, and the cipher no longer makes a stray copy of the key.
+- **Release process:** the release workflow now checks that the tag is signed, on `main`, has passing CI and matches the package versions, tests every wheel and program before publishing, and waits for admin approval before uploading to PyPI and crates.io.
+
+### Changed (may affect existing data)
+- **The command-line tool and the Python package normalise text passphrases to Unicode NFKC.** A blob sealed with alpha.1 using a passphrase with non-ASCII characters that are not already in NFKC form will no longer open with the command-line tool or a Python `str`. Open it from Python by passing the passphrase as `bytes` (used exactly), or with the Rust library, then seal it again. ASCII passphrases are not affected. The Rust library and the file format are unchanged.
+- `open_with_passphrase` now applies the default open policy. Blobs sealed with settings above 256 MiB, 10 passes or 4 lanes need `open_with_passphrase_and_policy`.
+- The `klyvren` crate exports a named list of items instead of everything from `klyvren-core`.
+
+### Added
+- Python: a `Key` class whose bytes stay in Rust memory; optional `memory_kib`, `iterations` and `lanes` when sealing with a passphrase; the interpreter lock is released during long operations.
+- Streaming SHA-256 (`sha256_reader`); `klyvren hash` no longer loads the whole file.
+- The command-line tool writes files all or nothing, never follows a symbolic link at the output path, and refuses inputs above about 4 GiB.
+- Property tests, fuzz targets (run weekly in CI), benchmarks (`cargo bench -p klyvren-core`), and Python tests on versions 3.9 to 3.13.
+- A software bill of materials is produced for each release.
+
 ## [0.1.0-alpha.1] - 2026-12-22
 
 First pre-release. Experimental and not independently audited. Published to crates.io (`klyvren`, `klyvren-core`, `klyvren-format`, `klyvren-cli`) and PyPI (`klyvren`).
