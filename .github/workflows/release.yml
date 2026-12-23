@@ -112,9 +112,7 @@ jobs:
   sdist:
     name: source distribution
     needs: gate
-    # Pinned: on ubuntu-latest (now Ubuntu 26.04) `maturin sdist` stopped
-    # printing and never finished. 24.04 is the image it last worked on.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
@@ -128,14 +126,16 @@ jobs:
         with:
           working-directory: crates/klyvren-python
           command: sdist
-          args: --out dist
+          # The output goes outside the crate folder. Inside it, maturin packs
+          # its own half-written output file into the archive and never ends.
+          args: --out ../../sdist-out
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: crates/klyvren-python/dist/*
+          subject-path: sdist-out/*
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sdist
-          path: crates/klyvren-python/dist/*
+          path: sdist-out/*
 
   binaries:
     name: klyvren program (${{ matrix.os }})

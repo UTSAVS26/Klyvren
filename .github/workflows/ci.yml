@@ -170,7 +170,7 @@ jobs:
 
   sdist:
     name: sdist (build the source package)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -181,8 +181,14 @@ jobs:
           python3 -m venv .venv
           .venv/bin/pip install maturin
           cd crates/klyvren-python
-          ../../.venv/bin/maturin sdist --out dist
-          test -n "$(ls dist/*.tar.gz)"
+          # Output outside the crate folder: inside it, maturin packs its own
+          # half-written output file into the archive and never finishes.
+          ../../.venv/bin/maturin sdist --out ../../sdist-out
+          tar -tzf ../../sdist-out/*.tar.gz > ../../sdist-files.txt
+          test -s ../../sdist-files.txt
+          if grep -E '(^|/)(dist|sdist-out)/' ../../sdist-files.txt; then
+            echo "the source package contains build output"; exit 1
+          fi
 
   vectors:
     name: vectors

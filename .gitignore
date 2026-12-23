@@ -9,6 +9,8 @@ __pycache__/
 .venv/
 *.egg-info/
 /dist/
+sdist-out/
+sdist-files.txt
 *.pyd
 *.pdb
 *.so
