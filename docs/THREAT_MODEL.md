@@ -1,6 +1,6 @@
 # Klyvren threat model, version 1
 
-Status: DRAFT for review. Klyvren is unaudited. This document states what it tries to protect, against whom, and what it does **not** protect. Claims here are the ones tests and vectors are written to check.
+Status: pre-1.0, open to independent review. Klyvren is unaudited. This document states what it tries to protect, against whom, and what it does **not** protect. Claims here are the ones tests and vectors are written to check.
 
 ## 1. What is protected
 
@@ -20,15 +20,16 @@ An attacker who can:
 | # | Claim | Checked by |
 |---|---|---|
 | C1 | Without the key (or passphrase) an attacker learns nothing about the plaintext except its approximate length and the blob header | AEAD vectors, spec |
-| C2 | Any change to a blob is detected on open: every single-byte flip, every truncation, header changes included | tamper-case vectors, unit tests, fuzzing |
+| C2 | Any change to a blob is detected on open: every single-byte flip, every truncation, header changes included | tamper-case vectors, unit and property tests, fuzzing |
 | C3 | A blob sealed under one `context` does not open under another | tests, vectors |
 | C4 | Version, suite and mode are authenticated, so a blob cannot be downgraded to another mode or suite | tests, vectors |
-| C5 | A tampered passphrase header cannot weaken the password hash below the published floor, or demand unbounded memory | parameter-limit tests |
+| C5 | A tampered passphrase header cannot weaken the password hash below the published floor, or demand more than the format ceiling. Applications also open under an `OpenPolicy` (default 256 MiB, 10 passes, 4 lanes) that is checked before any Argon2 work | parameter-limit tests, open-policy test |
 | C6 | Nonces are never reused through the API: every seal draws a fresh 192-bit random nonce, the caller cannot supply one | code review, nonce-uniqueness test |
 | C7 | All failures on open and verify look the same: one error value, one message, one exit code | tests (error equality), CLI tests |
 | C8 | Secret keys are zeroised on drop on a best-effort basis and never appear in `Debug`, `Display`, logs or error text | tests, code review |
 | C9 | A signature is bound to its `context` and is not valid for another context or another protocol | tests, vectors |
 | C10 | The randomness source is the OS CSPRNG; if it fails, the operation fails (fail closed) | code review |
+| C11 | The command-line tool never overwrites a file or follows a symbolic link at the output path, writes files all or nothing, and creates decrypted output readable by its owner only (Unix) | file-handling tests |
 
 ## 4. What Klyvren does NOT protect against
 
@@ -41,8 +42,9 @@ An attacker who can:
 - **Forward secrecy.** Anyone who later obtains the key can open every blob sealed under it. Key rotation is not provided in 0.1.
 - **Metadata.** The blob reveals its approximate length, that it is a Klyvren blob, its mode, and (in passphrase mode) the Argon2 parameters and salt.
 - **Key distribution and storage.** How keys are shared, stored and backed up is up to the application.
-- **Quantum computers.** The symmetric encryption, hashes and key derivation are expected to remain secure against known quantum attacks at 256-bit key sizes. **Ed25519 signatures are not quantum-resistant.** Hybrid and post-quantum suites are planned for a later release.
-- **Denial of service.** Very large inputs use proportional memory and time. The passphrase parameter ceiling bounds the work an attacker can demand through a header, not the work an application chooses to do.
+- **Quantum computers.** Grover's algorithm roughly halves the effective strength of a symmetric key, so a 256-bit key keeps about 128 bits of security against a quantum attacker, which is expected to be enough. SHA-256 and HKDF-SHA-256 keep a comparable margin against known quantum attacks; Argon2id is not meaningfully helped by a quantum computer. **Ed25519 signatures are not quantum-resistant:** Shor's algorithm would break them. Hybrid and post-quantum suites are planned for a later release.
+- **Denial of service.** Very large inputs use proportional memory and time. A blob header can only demand Argon2 work up to the open policy (default 256 MiB, 10 passes, 4 lanes) and never more than the format ceiling; it cannot bound the work an application chooses to do. The command-line tool refuses inputs above about 4 GiB.
+- **Different bytes for the same typed passphrase.** The library uses passphrase bytes exactly as given. The command-line tool and the Python package normalise text to Unicode NFKC first, so a passphrase typed with different Unicode forms still matches. A program that uses the Rust library directly with raw text must normalise it itself, or a blob may not open on another system.
 - **Misuse of the application's own context, logging or error handling** around Klyvren.
 
 ## 5. Assumptions

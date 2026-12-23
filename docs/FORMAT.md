@@ -60,7 +60,7 @@ The **header** is every byte from offset 0 up to and including the kem field (ev
 `context` is any byte string chosen by the caller (it may be empty). It is authenticated but **never stored** in the blob; the caller must supply the same value to open.
 
 Key mode: the AEAD key is the 32-byte `Key`.
-Passphrase mode: generate a 16-byte random salt, choose `m_cost`, `t_cost`, `p_cost`, and set the AEAD key to `Argon2id(password = passphrase bytes, salt, m, t, p, output length 32)`. The passphrase bytes are used exactly as supplied (no normalisation); applications SHOULD normalise text to Unicode NFKC before sealing.
+Passphrase mode: generate a 16-byte random salt, choose `m_cost`, `t_cost`, `p_cost`, and set the AEAD key to `Argon2id(password = passphrase bytes, salt, m, t, p, output length 32)`. The passphrase bytes are used exactly as supplied (no normalisation); applications SHOULD normalise text to Unicode NFKC before sealing. The Klyvren command-line tool and Python package do this for text passphrases; the Rust library does not.
 
 Default parameters: `m_cost = 65536` (64 MiB), `t_cost = 3`, `p_cost = 1`.
 
@@ -80,8 +80,10 @@ Default parameters: `m_cost = 65536` (64 MiB), `t_cost = 3`, `p_cost = 1`.
 
 Blobs below the floor are rejected, so a tampered header cannot make a passphrase cheap to guess. Blobs above the ceiling are rejected, so a tampered header cannot make an implementation allocate unbounded memory. `m_cost` MUST be at least `8 * p_cost`, as Argon2 requires.
 
+These are the limits of the format. Because the work is done before the blob can be authenticated, an implementation SHOULD also let the caller set a lower ceiling and use a conservative default. The Klyvren library defaults to 256 MiB, 10 iterations and 4 lanes (`OpenPolicy`); this is a policy of the implementation, not part of the format.
+
 ### 3.4 Size limit
-The plaintext MUST be at most 2^32 - 1 bytes in version 1.
+The plaintext MUST be at most 2^32 - 1 bytes in version 1. Implementations MUST enforce this when opening as well as when sealing: a blob whose ciphertext is longer than that is rejected.
 
 ### 3.5 Spec terms and code names
 
