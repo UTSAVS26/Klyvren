@@ -1,8 +1,9 @@
 name: Release
 
-# Runs when a version tag such as v0.1.0-alpha.1 is pushed. It builds the
-# Python wheels and the command-line binaries, records build attestations,
-# and (if PyPI trusted publishing is set up) uploads the wheels to PyPI.
+# Runs when a version tag such as v0.1.0-alpha.2 is pushed. First a gate checks
+# the tag (signed, on main, CI green, versions match). Then it builds the
+# Python wheels and the command-line binaries, runs each one before it is
+# attested, and (if PyPI trusted publishing is set up) uploads to PyPI.
 # Publishing to crates.io is done by hand: see docs/PUBLISHING.md.
 
 on:
@@ -19,10 +20,57 @@ permissions:
 # actions/attest-build-provenance 4d101475d8b20a2381f78447822ac1eab6504dd8 v4.2.2
 # PyO3/maturin-action         e83996d129638aa358a18fbd1dfb82f0b0fb5d3b  v1.51.0
 # pypa/gh-action-pypi-publish 7245906fb61fa33a13554f9d5fb856fe61758086  v1.14.3
+# taiki-e/install-action      cb21635faa06ceaf680d847699fdb2eecaf38b39  v2.91.6
+# rust-lang/crates-io-auth-action 3268eb413133e2960fa4ae0e963ca76380c54cd9 v1.0.6
 
 jobs:
+  gate:
+    name: release gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The tag is an annotated tag that GitHub verifies as signed
+        run: |
+          set -eu
+          ref="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG")"
+          type="$(echo "$ref" | jq -r .object.type)"
+          sha="$(echo "$ref" | jq -r .object.sha)"
+          if [ "$type" != "tag" ]; then
+            echo "::error::$TAG is a lightweight tag; create it with: git tag -s"; exit 1
+          fi
+          verified="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq .verification.verified)"
+          if [ "$verified" != "true" ]; then
+            echo "::error::GitHub does not verify the signature of tag $TAG"; exit 1
+          fi
+      - name: The tagged commit is on main
+        run: |
+          set -eu
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "::error::$GITHUB_SHA is not on main"; exit 1; }
+      - name: CI passed on the tagged commit
+        run: |
+          set -eu
+          passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&status=completed" \
+            --jq '[.workflow_runs[] | select(.conclusion == "success")] | length')"
+          if [ "$passed" -lt 1 ]; then
+            echo "::error::no successful CI run found for $GITHUB_SHA"; exit 1
+          fi
+      - name: The tag matches the versions in Cargo.toml and pyproject.toml
+        run: python3 scripts/check_release_version.py "$TAG"
+
   wheels:
     name: wheel (${{ matrix.os }})
+    needs: gate
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     permissions:
@@ -41,8 +89,18 @@ jobs:
         with:
           working-directory: crates/klyvren-python
           command: build
-          args: --release --out dist
+          args: --release --locked --out dist
           manylinux: auto
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install the built wheel in a clean place and run its self-test
+        shell: bash
+        run: |
+          set -eu
+          python -m pip install --no-index --find-links crates/klyvren-python/dist klyvren
+          cd "$RUNNER_TEMP"
+          python -c "import klyvren; n, h = klyvren.self_test(); assert n > 0, n; print('self-test checks:', n)"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: crates/klyvren-python/dist/*
@@ -53,6 +111,7 @@ jobs:
 
   sdist:
     name: source distribution
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -78,6 +137,7 @@ jobs:
 
   binaries:
     name: klyvren program (${{ matrix.os }})
+    needs: gate
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     permissions:
@@ -98,12 +158,14 @@ jobs:
       - name: Install pinned toolchain
         run: rustup toolchain install
       - run: cargo build --release --locked -p klyvren-cli
-      - name: Collect the program
+      - name: Collect the program and run its self-test
         run: |
+          set -eu
+          name=klyvren
+          if [ "$RUNNER_OS" = "Windows" ]; then name=klyvren.exe; fi
           mkdir out
-          cp target/release/klyvren* out/ 2>/dev/null || true
-          rm -f out/*.d out/*.pdb
-          ls out
+          cp "target/release/$name" out/
+          "out/$name" self-test
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: out/*
@@ -112,9 +174,35 @@ jobs:
           name: klyvren-${{ matrix.os }}
           path: out/*
 
+  sbom:
+    name: software bill of materials
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned toolchain
+        run: rustup toolchain install
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        with:
+          tool: cargo-cyclonedx
+      - name: List every crate each Klyvren crate depends on (CycloneDX)
+        run: |
+          set -eu
+          cargo cyclonedx --format json
+          mkdir sbom
+          find crates -name '*.cdx.json' -exec cp {} sbom/ \;
+          test -n "$(ls sbom)"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: sbom/*
+
   publish-pypi:
     name: upload to PyPI
-    needs: [wheels, sdist]
+    needs: [gate, wheels, sdist, binaries]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Uses PyPI "trusted publishing": no password or token is stored in GitHub.
@@ -132,3 +220,29 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: dist
+
+  publish-crates:
+    name: publish to crates.io
+    needs: [gate, wheels, sdist, binaries]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Uses crates.io "trusted publishing": no token is stored in GitHub. Set it
+    # up once for each crate on crates.io (see docs/PUBLISHING.md) and create a
+    # GitHub environment named "crates-io" with required reviewers, so the job
+    # waits for a person to approve it, as the "pypi" environment does.
+    environment: crates-io
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned toolchain
+        run: rustup toolchain install
+      - id: auth
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+      - name: Publish the crates, dependencies first
+        run: cargo publish --workspace --locked
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}

@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# Run every check that CI runs, locally. Usage: scripts/check.sh
+# Run the checks that CI runs, locally. Usage: scripts/check.sh
+# The Rust checks always run. "vectors" needs Python with PyNaCl, and "python"
+# needs Python with maturin and pytest; each is skipped, with a message, if its
+# tools are missing. CI additionally tests several Python versions.
 # Works on Linux, macOS, and Windows (Git Bash).
 set -u
 cd "$(dirname "$0")/.."
@@ -50,6 +53,31 @@ else
   echo; echo "=== audit ==="
   echo "SKIP  install with: cargo install cargo-audit --locked --root .tools"
   skipped+=("audit")
+fi
+
+run "package" cargo publish --workspace --dry-run --locked --allow-dirty
+
+if command -v python >/dev/null 2>&1 && python -c "import nacl" >/dev/null 2>&1; then
+  run "vectors" bash -c 'python tools/generate_vectors.py && git diff --exit-code -- crates/klyvren-core/vectors/vectors.json && python tools/verify_vectors.py'
+else
+  echo; echo "=== vectors ==="
+  echo "SKIP  install with: pip install pynacl"
+  skipped+=("vectors")
+fi
+
+python_tests() {
+  local venv=".venv-check"
+  python -m venv "$venv" || return 1
+  if [ -d "$venv/Scripts" ]; then source "$venv/Scripts/activate"; else source "$venv/bin/activate"; fi
+  pip install --quiet maturin pytest || return 1
+  (cd crates/klyvren-python && maturin develop --release && pytest tests)
+}
+if command -v python >/dev/null 2>&1; then
+  run "python" python_tests
+else
+  echo; echo "=== python ==="
+  echo "SKIP  install Python 3.9 or newer"
+  skipped+=("python")
 fi
 
 echo

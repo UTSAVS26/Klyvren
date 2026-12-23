@@ -115,7 +115,7 @@ cargo test --workspace
 
 On Windows, use PowerShell or Git Bash. Rust needs the Microsoft C++ build tools to link programs; `rustup-init` offers to install them.
 
-One command runs the same checks as CI:
+One command runs the CI checks on your machine (the Rust ones always, the Python ones when Python is installed):
 
 ```
 scripts/check.sh
@@ -130,8 +130,11 @@ scripts/check.sh
 | msrv | builds on the minimum Rust version |
 | deny | licences, banned crates, sources |
 | audit | known vulnerabilities in dependencies |
+| package | the crates can be published |
+| vectors | the test vectors match the independent Python reference |
+| python | the Python package builds and its tests pass |
 
-The script skips `msrv`, `deny` or `audit` and prints the install command if the tool is missing:
+The script skips `msrv`, `deny`, `audit`, `vectors` or `python` and prints the install command if the tool is missing. CI also runs the Python tests on Python 3.9 to 3.13. For the Python checks, install `pynacl`, `maturin` and `pytest` with pip. For the Rust ones:
 
 ```
 rustup toolchain install 1.98 --profile minimal

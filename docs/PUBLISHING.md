@@ -18,15 +18,18 @@ Still open:
 
 ## Rust (crates.io)
 
-1. Create an API token at <https://crates.io/settings/tokens> limited to "publish-new" and "publish-update". Log in once with `cargo login`.
-2. From a clean checkout of `main`, on the commit you will tag:
-   ```
-   cargo publish --workspace --dry-run --locked    # rehearsal, publishes nothing
-   cargo publish --workspace --locked              # publishes in dependency order
-   ```
-   This publishes `klyvren-format`, `klyvren-core`, `klyvren` and `klyvren-cli`. The Python crate is not published to crates.io.
-3. A published version can be yanked but never deleted, so check the dry run first.
-4. Afterwards revoke or expire the token.
+The `Release` workflow publishes the crates with crates.io trusted publishing (no token is stored). The upload only starts after a repository admin approves the `crates-io` environment.
+
+One-time setup:
+1. On crates.io, open each of the four crates (`klyvren-format`, `klyvren-core`, `klyvren`, `klyvren-cli`), go to Settings, Trusted Publishing, and add a GitHub publisher: owner `UTSAVS26`, repository `Klyvren`, workflow `release.yml`, environment `crates-io`.
+2. In the GitHub repository settings create an environment named `crates-io` and add the repository admin as a required reviewer. The `publish-crates` job then waits until that admin approves it.
+
+The job runs `cargo publish --workspace --locked`, which publishes in dependency order. The Python crate is not published to crates.io. A published version can be yanked but never deleted, so run the rehearsal first:
+```
+cargo publish --workspace --dry-run --locked    # publishes nothing
+```
+
+Manual fallback (if trusted publishing is not set up): create a token at <https://crates.io/settings/tokens> limited to "publish-new" and "publish-update", run `cargo login`, then `cargo publish --workspace --locked` from a clean checkout of the tagged commit, and revoke the token afterwards.
 
 ## Python (PyPI)
 
@@ -34,16 +37,16 @@ Wheels are built by the `Release` workflow when a tag is pushed, and uploaded wi
 
 One-time setup:
 1. On <https://pypi.org/manage/account/publishing/> add a **pending publisher**: project `klyvren`, owner `UTSAVS26`, repository `Klyvren`, workflow `release.yml`, environment `pypi`.
-2. In the GitHub repository settings create an environment named `pypi` (you may add yourself as a required reviewer so every upload needs a click).
+2. In the GitHub repository settings create an environment named `pypi` and add the repository admin as a required reviewer, so every upload needs admin approval.
 
 ## Cut the release
 
 ```
 git switch main && git pull --ff-only
-git tag -s v0.1.0-alpha.1 -m "Klyvren 0.1.0-alpha.1"   # signed tag
-git push origin v0.1.0-alpha.1
+git tag -s v0.1.0-alpha.2 -m "Klyvren 0.1.0-alpha.2"   # signed tag
+git push origin v0.1.0-alpha.2
 ```
-The `Release` workflow builds wheels (Linux, macOS, Windows), a source distribution and the `klyvren` program, records build attestations, and uploads the Python files to PyPI. Then publish the Rust crates as above.
+The `Release` workflow first runs a gate: the tag must be a signed annotated tag that GitHub verifies, on `main`, with passing CI, and its version must match `Cargo.toml` and `pyproject.toml`. Then it builds wheels (Linux, macOS, Windows), a source distribution, the `klyvren` program and a software bill of materials, runs each wheel and program once before attesting it, and waits for admin approval of the `pypi` and `crates-io` environments before uploading to PyPI and crates.io.
 
 Finally: create a GitHub release from the tag, attach the binaries from the workflow run, and move the `CHANGELOG.md` entry from "unreleased" to the release date.
 
