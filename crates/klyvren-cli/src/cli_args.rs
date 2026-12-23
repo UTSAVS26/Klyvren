@@ -104,6 +104,10 @@ pub struct OpenArgs {
     /// The context text that was used when sealing.
     #[arg(long, default_value = "")]
     pub context: String,
+    /// Most Argon2 memory (MiB) a passphrase blob may ask for. Raise it only
+    /// for blobs you sealed yourself with heavier settings.
+    #[arg(long, default_value_t = crate::constants::DEFAULT_OPEN_MAX_MEMORY_MIB)]
+    pub max_memory_mib: u32,
     /// Key file or passphrase.
     #[command(flatten)]
     pub secret: SecretSource,
