@@ -9,10 +9,12 @@ use crate::arguments::{key_from_argument, to_bytes};
 use crate::errors::{KlyvrenError, to_py_error};
 use crate::key_class::Key;
 
-/// The SHA-256 hash of `data` (32 bytes).
+/// The SHA-256 hash of `data` (32 bytes). Other Python threads keep running
+/// while a large input is hashed.
 #[pyfunction]
 pub(crate) fn sha256<'py>(py: Python<'py>, data: &[u8]) -> Bound<'py, PyBytes> {
-    to_bytes(py, &core::sha256(data))
+    let digest = py.detach(|| core::sha256(data));
+    to_bytes(py, &digest)
 }
 
 /// Derive a new 32-byte key from `parent` and a `label` (1 to 255 bytes).
@@ -23,7 +25,10 @@ pub(crate) fn derive_key<'py>(
     parent: &Bound<'py, PyAny>,
     label: &[u8],
 ) -> PyResult<Bound<'py, PyAny>> {
-    let derived = core::derive_key(&key_from_argument(parent)?, label).map_err(to_py_error)?;
+    let parent_key = key_from_argument(parent)?;
+    let derived = py
+        .detach(|| core::derive_key(&parent_key, label))
+        .map_err(to_py_error)?;
     if parent.extract::<PyRef<'_, Key>>().is_ok() {
         Ok(Bound::new(py, Key { inner: derived })?.into_any())
     } else {

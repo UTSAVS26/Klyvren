@@ -4,6 +4,7 @@
 use klyvren_core as core;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
+use zeroize::Zeroizing;
 
 use crate::arguments::{key_from_argument, passphrase_from_argument, to_bytes};
 use crate::errors::to_py_error;
@@ -36,6 +37,11 @@ pub(crate) fn seal_with_key<'py>(
 }
 
 /// Check and decrypt a blob made by `seal_with_key`.
+///
+/// The decrypted copy held in Rust is wiped as soon as it has been handed to
+/// Python. The `bytes` object returned to Python cannot be wiped: Python
+/// offers no way to overwrite one, so it stays in memory until the interpreter
+/// frees it. Keep it for as short a time as possible.
 #[pyfunction]
 #[pyo3(signature = (key, blob, context=None))]
 pub(crate) fn open_with_key<'py>(
@@ -46,9 +52,10 @@ pub(crate) fn open_with_key<'py>(
 ) -> PyResult<Bound<'py, PyBytes>> {
     let key = key_from_argument(key)?;
     let context = context.unwrap_or_default();
-    let plain = py
-        .detach(|| core::open_with_key(&key, blob, context))
-        .map_err(to_py_error)?;
+    let plain = Zeroizing::new(
+        py.detach(|| core::open_with_key(&key, blob, context))
+            .map_err(to_py_error)?,
+    );
     Ok(to_bytes(py, &plain))
 }
 
@@ -90,6 +97,11 @@ pub(crate) fn seal_with_passphrase<'py>(
 /// `max_lanes` lanes (default 4) is refused before any work is done, because
 /// the blob is not trusted yet. Raise a limit only for blobs you sealed with
 /// heavier settings.
+///
+/// The decrypted copy held in Rust is wiped as soon as it has been handed to
+/// Python. The `bytes` object returned to Python cannot be wiped: Python
+/// offers no way to overwrite one, so it stays in memory until the interpreter
+/// frees it.
 #[pyfunction]
 #[pyo3(signature = (passphrase, blob, context=None, max_memory_mib=None, max_iterations=None, max_lanes=None))]
 pub(crate) fn open_with_passphrase<'py>(
@@ -113,8 +125,9 @@ pub(crate) fn open_with_passphrase<'py>(
         policy.max_lanes = lanes;
     }
     let context = context.unwrap_or_default();
-    let plain = py
-        .detach(|| core::open_with_passphrase_and_policy(&passphrase, blob, context, policy))
-        .map_err(to_py_error)?;
+    let plain = Zeroizing::new(
+        py.detach(|| core::open_with_passphrase_and_policy(&passphrase, blob, context, policy))
+            .map_err(to_py_error)?,
+    );
     Ok(to_bytes(py, &plain))
 }

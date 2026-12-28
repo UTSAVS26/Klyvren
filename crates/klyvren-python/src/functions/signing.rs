@@ -31,7 +31,8 @@ pub(crate) fn verifying_key_from_signing_key<'py>(
     Ok(to_bytes(py, key.verifying_key().as_bytes()))
 }
 
-/// Sign `message` under `context`. Returns the 64-byte signature.
+/// Sign `message` under `context`. Returns the 64-byte signature. Other
+/// Python threads keep running while a large message is signed.
 #[pyfunction]
 #[pyo3(signature = (signing_key, message, context=None))]
 pub(crate) fn sign<'py>(
@@ -41,14 +42,19 @@ pub(crate) fn sign<'py>(
     context: Option<&[u8]>,
 ) -> PyResult<Bound<'py, PyBytes>> {
     let key = core::SigningKey::from_bytes(fixed_size(signing_key, "signing key")?);
-    let signature = core::sign(&key, context.unwrap_or_default(), message).map_err(to_py_error)?;
+    let context = context.unwrap_or_default();
+    let signature = py
+        .detach(|| core::sign(&key, context, message))
+        .map_err(to_py_error)?;
     Ok(to_bytes(py, signature.as_bytes()))
 }
 
 /// Check a signature. Returns `None` if valid; raises `KlyvrenError` otherwise.
+/// Other Python threads keep running while a large message is checked.
 #[pyfunction]
 #[pyo3(signature = (verifying_key, message, signature, context=None))]
 pub(crate) fn verify(
+    py: Python<'_>,
     verifying_key: &[u8],
     message: &[u8],
     signature: &[u8],
@@ -56,5 +62,7 @@ pub(crate) fn verify(
 ) -> PyResult<()> {
     let key = core::VerifyingKey::from_bytes(fixed_size(verifying_key, "verifying key")?);
     let signature = core::Signature::from_bytes(fixed_size(signature, "signature")?);
-    core::verify(&key, context.unwrap_or_default(), message, &signature).map_err(to_py_error)
+    let context = context.unwrap_or_default();
+    py.detach(|| core::verify(&key, context, message, &signature))
+        .map_err(to_py_error)
 }

@@ -117,6 +117,38 @@ def test_open_limits_for_iterations_and_lanes():
     )
 
 
+def _ticks_while(call):
+    """Run `call` while another thread counts ticks; return how many it counted."""
+    import threading
+    import time
+
+    ticks = []
+    stop = threading.Event()
+
+    def tick():
+        while not stop.is_set():
+            ticks.append(time.perf_counter())
+            time.sleep(0.001)
+
+    worker = threading.Thread(target=tick)
+    worker.start()
+    try:
+        call()
+    finally:
+        stop.set()
+        worker.join()
+    return len(ticks)
+
+
+def test_other_threads_run_while_hashing_signing_and_verifying():
+    message = bytes(512 * 1024 * 1024)
+    secret, public = klyvren.generate_signing_key()
+    assert _ticks_while(lambda: klyvren.sha256(message)) > 5
+    signature = []
+    assert _ticks_while(lambda: signature.append(klyvren.sign(secret, message))) > 5
+    assert _ticks_while(lambda: klyvren.verify(public, message, signature[0])) > 5
+
+
 def test_other_threads_run_while_argon2_works():
     import threading
     import time
