@@ -155,11 +155,18 @@ pytest tests
 
 ```
 crates/
-  klyvren-format/   byte format: header, limits, authenticated data (no crypto)
-  klyvren-core/     sealing, hashing, key derivation, signatures, self-test, vectors
+  klyvren-format/   byte format: limits, errors (no crypto)
+    src/header/       the header and the Argon2 parameters in it
+    src/blob/         splitting and building blobs, authenticated data
+  klyvren-core/     hashing, signing, randomness, self-test, vectors
+    src/keys/         the key type and key derivation
+    src/sealing/      the cipher and sealing with a key or a passphrase
   klyvren/          the crate to depend on (re-exports klyvren-core)
   klyvren-cli/      the `klyvren` command-line program
+    src/commands/     one file per command
+    src/files/        reading and writing files, key files, passphrase input
   klyvren-python/   Python package (PyO3 + maturin)
+    src/functions/    the Python functions: sealing, signing, hashing
 docs/               FORMAT.md, THREAT_MODEL.md, VERIFY.md, PUBLISHING.md
 tools/              independent reference implementation and vector scripts
 scripts/check.sh    run every CI check locally
