@@ -76,9 +76,9 @@ impl Default for OpenPolicy {
 impl OpenPolicy {
     /// True if `params` asks for no more work than this policy allows.
     fn allows(&self, params: &PasswordParams) -> bool {
-        params.memory_kib <= self.max_memory_kib
-            && params.iterations <= self.max_iterations
-            && params.lanes <= self.max_lanes
+        params.memory_kib() <= self.max_memory_kib
+            && params.iterations() <= self.max_iterations
+            && params.lanes() <= self.max_lanes
     }
 }
 
@@ -118,12 +118,13 @@ pub fn seal_with_passphrase_and_cost(
     context: &[u8],
     cost: PassphraseCost,
 ) -> Result<Vec<u8>, Error> {
-    let params = PasswordParams {
-        memory_kib: cost.memory_kib,
-        iterations: cost.iterations,
-        lanes: cost.lanes,
-        salt: generate_random_array::<PASSWORD_SALT_SIZE_BYTES>()?,
-    };
+    let params = PasswordParams::new(
+        cost.memory_kib,
+        cost.iterations,
+        cost.lanes,
+        generate_random_array::<PASSWORD_SALT_SIZE_BYTES>()?,
+    )
+    .map_err(|_| Error::InvalidArgument)?;
     let nonce = generate_random_array::<NONCE_SIZE_BYTES>()?;
     seal_with_params_and_nonce(passphrase, plaintext, context, params, &nonce)
 }
@@ -137,7 +138,6 @@ pub(crate) fn seal_with_params_and_nonce(
     params: PasswordParams,
     nonce: &[u8; NONCE_SIZE_BYTES],
 ) -> Result<Vec<u8>, Error> {
-    params.check_limits().map_err(|_| Error::InvalidArgument)?;
     let encryption_key = derive_key_from_passphrase(passphrase, &params)?;
     seal_into_blob(
         &Header::Passphrase(params),
@@ -199,16 +199,16 @@ fn derive_key_from_passphrase(
     params: &PasswordParams,
 ) -> Result<Zeroizing<[u8; KEY_SIZE_BYTES]>, Error> {
     let argon2_params = Params::new(
-        params.memory_kib,
-        params.iterations,
-        params.lanes,
+        params.memory_kib(),
+        params.iterations(),
+        params.lanes(),
         Some(KEY_SIZE_BYTES),
     )
     .map_err(|_| Error::OperationFailed)?;
     let argon2 = Argon2::new(Algorithm::Argon2id, Version::V0x13, argon2_params);
     let mut key = Zeroizing::new([0u8; KEY_SIZE_BYTES]);
     argon2
-        .hash_password_into(passphrase, &params.salt, key.as_mut())
+        .hash_password_into(passphrase, params.salt(), key.as_mut())
         .map_err(|_| Error::OperationFailed)?;
     Ok(key)
 }
@@ -268,14 +268,17 @@ mod tests {
     fn a_blob_with_weakened_header_is_rejected_on_open() {
         // Build a blob whose header claims a too-cheap setting. Opening must
         // refuse it without running Argon2 at that setting.
-        let weak = PasswordParams {
-            memory_kib: 8,
-            iterations: 1,
-            lanes: 1,
-            salt: [0; PASSWORD_SALT_SIZE_BYTES],
-        };
-        let blob =
-            klyvren_format::build_blob(&Header::Passphrase(weak), &[0; NONCE_SIZE_BYTES], &[0; 16]);
+        // PasswordParams::new refuses these settings, so write the header
+        // bytes by hand: marker, version, suite, mode, then the Argon2 block,
+        // the zero kem_len, the nonce and a tag-sized body.
+        let mut blob = b"KLV1\x01\x01\x02".to_vec();
+        for setting in [8u32, 1, 1] {
+            blob.extend_from_slice(&setting.to_be_bytes());
+        }
+        blob.extend_from_slice(&[0; PASSWORD_SALT_SIZE_BYTES]);
+        blob.extend_from_slice(&[0, 0]);
+        blob.extend_from_slice(&[0; NONCE_SIZE_BYTES]);
+        blob.extend_from_slice(&[0; 16]);
         assert!(open_with_passphrase(b"pw", &blob, b"").is_err());
     }
 
@@ -283,17 +286,19 @@ mod tests {
     fn a_blob_above_the_open_policy_is_refused_before_argon2_runs() {
         // 1 GiB of memory is legal in the format but far above the default
         // policy. If Argon2 ran, this test would take seconds and gigabytes.
-        let heavy = PasswordParams {
-            memory_kib: klyvren_format::constants::ARGON2_MAX_MEMORY_KIB,
-            iterations: 100,
-            lanes: 1,
-            salt: [0; PASSWORD_SALT_SIZE_BYTES],
-        };
+        let heavy = PasswordParams::new(
+            klyvren_format::constants::ARGON2_MAX_MEMORY_KIB,
+            100,
+            1,
+            [0; PASSWORD_SALT_SIZE_BYTES],
+        )
+        .unwrap();
         let blob = klyvren_format::build_blob(
             &Header::Passphrase(heavy),
             &[0; NONCE_SIZE_BYTES],
             &[0; 16],
-        );
+        )
+        .unwrap();
         let started = std::time::Instant::now();
         assert!(open_with_passphrase(b"pw", &blob, b"").is_err());
         assert!(started.elapsed() < std::time::Duration::from_millis(500));

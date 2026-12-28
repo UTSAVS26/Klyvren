@@ -48,10 +48,10 @@ impl Header {
             Self::Key => out.push(SEAL_MODE_RAW_KEY),
             Self::Passphrase(params) => {
                 out.push(SEAL_MODE_PASSPHRASE);
-                out.extend_from_slice(&params.memory_kib.to_be_bytes());
-                out.extend_from_slice(&params.iterations.to_be_bytes());
-                out.extend_from_slice(&params.lanes.to_be_bytes());
-                out.extend_from_slice(&params.salt);
+                out.extend_from_slice(&params.memory_kib().to_be_bytes());
+                out.extend_from_slice(&params.iterations().to_be_bytes());
+                out.extend_from_slice(&params.lanes().to_be_bytes());
+                out.extend_from_slice(params.salt());
             }
         }
         // kem_len is zero in the classical suite and no kem field follows.
@@ -78,12 +78,13 @@ mod tests {
 
     #[test]
     fn passphrase_header_layout() {
-        let params = PasswordParams {
-            memory_kib: ARGON2_DEFAULT_MEMORY_KIB,
-            iterations: ARGON2_DEFAULT_ITERATIONS,
-            lanes: ARGON2_DEFAULT_LANES,
-            salt: [7; PASSWORD_SALT_SIZE_BYTES],
-        };
+        let params = PasswordParams::new(
+            ARGON2_DEFAULT_MEMORY_KIB,
+            ARGON2_DEFAULT_ITERATIONS,
+            ARGON2_DEFAULT_LANES,
+            [7; PASSWORD_SALT_SIZE_BYTES],
+        )
+        .unwrap();
         let bytes = Header::Passphrase(params).to_bytes();
         assert_eq!(bytes.len(), 37);
         assert_eq!(bytes.get(6), Some(&SEAL_MODE_PASSPHRASE));

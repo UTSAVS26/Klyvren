@@ -10,10 +10,15 @@ pub const VERIFYING_KEY_FILE_PREFIX: &str = "KLYVREN-VERIFYING-KEY-V1";
 /// First word of a signature file.
 pub const SIGNATURE_FILE_PREFIX: &str = "KLYVREN-SIGNATURE-V1";
 
-/// Largest file the tool will read for sealing, opening, hashing or signing,
-/// in bytes. A sealed file is at most 2^32 - 1 bytes of data plus a small
-/// header and tag, so this is that plus 1 KiB of room.
-pub const MAX_INPUT_SIZE_BYTES: u64 = 4_294_967_295 + 1024;
+/// How many bytes from the front of a sealed file `inspect` reads. The header
+/// is at most 37 bytes and the nonce is 24, so 64 always covers both.
+pub const INSPECT_READ_BYTES: u64 = 64;
+/// Bytes in one mebibyte, for converting the `--max-input-mib` option.
+pub const BYTES_PER_MIB: u64 = 1_048_576;
+/// Default for `--max-input-mib`: the most the tool reads for sealing, opening
+/// or signing, in mebibytes. A sealed file holds at most 2^32 - 1 bytes of
+/// data, so this is 4 GiB; the library refuses anything larger anyway.
+pub const DEFAULT_MAX_INPUT_MIB: u64 = 4096;
 /// Largest key, signature or passphrase file the tool will read, in bytes.
 pub const MAX_SMALL_FILE_SIZE_BYTES: u64 = 4096;
 

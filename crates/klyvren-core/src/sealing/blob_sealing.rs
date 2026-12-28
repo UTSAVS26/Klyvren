@@ -27,7 +27,7 @@ pub(crate) fn seal_into_blob(
     let associated_data = build_associated_data(&header.to_bytes(), context)?;
     let ciphertext_and_tag =
         encrypt_with_xchacha20poly1305(encryption_key, nonce, &associated_data, plaintext)?;
-    Ok(build_blob(header, nonce, &ciphertext_and_tag))
+    Ok(build_blob(header, nonce, &ciphertext_and_tag)?)
 }
 
 /// Check the tag of an already-parsed blob and return the plaintext.

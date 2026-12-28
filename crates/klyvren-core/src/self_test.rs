@@ -238,11 +238,13 @@ fn check_seal_passphrase(vectors: &Value, passed: &mut usize) -> Outcome<()> {
         let context = bytes(item, "context")?;
         let plaintext = bytes(item, "plaintext")?;
         let blob = bytes(item, "blob")?;
-        let params = PasswordParams {
-            memory_kib: number(item, "memory_kib")?,
-            iterations: number(item, "iterations")?,
-            lanes: number(item, "lanes")?,
-            salt: array(item, "salt")?,
+        let Ok(params) = PasswordParams::new(
+            number(item, "memory_kib")?,
+            number(item, "iterations")?,
+            number(item, "lanes")?,
+            array(item, "salt")?,
+        ) else {
+            return fail("vectors: passphrase settings outside the format limits");
         };
         let sealed = seal_with_params_and_nonce(
             &passphrase,

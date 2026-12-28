@@ -7,7 +7,7 @@ mod file_io;
 mod key_files;
 mod passphrase_input;
 
-pub use file_io::{open_input, read_input, write_output};
+pub use file_io::{open_input, read_front, read_input, write_output};
 pub use key_files::{
     read_key, read_signature, read_signing_key, read_verifying_key, write_key, write_signature,
     write_signing_key, write_verifying_key,

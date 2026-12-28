@@ -18,6 +18,8 @@ pub mod constants;
 pub mod error;
 mod header;
 
-pub use blob::{ParsedBlob, build_associated_data, build_blob, parse_blob};
+pub use blob::{
+    ParsedBlob, ParsedHeader, build_associated_data, build_blob, parse_blob, parse_header,
+};
 pub use error::FormatError;
 pub use header::{Header, PasswordParams};

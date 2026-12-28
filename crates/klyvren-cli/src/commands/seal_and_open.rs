@@ -33,7 +33,8 @@ fn choose_secret(source: &SecretSource, confirm: bool) -> Result<Secret, CliErro
 /// `seal`
 pub fn seal(args: &SealArgs) -> Result<(), CliError> {
     let secret = choose_secret(&args.secret, true)?;
-    let plaintext = zeroize::Zeroizing::new(read_input(&args.input)?);
+    let plaintext =
+        zeroize::Zeroizing::new(read_input(&args.input, args.input_limit.maximum_bytes())?);
     let blob = match &secret {
         Secret::Key(key) => seal_with_key(key, &plaintext, args.context.as_bytes())?,
         Secret::Passphrase(pass) => {
@@ -54,7 +55,7 @@ pub fn seal(args: &SealArgs) -> Result<(), CliError> {
 /// `open`
 pub fn open(args: &OpenArgs) -> Result<(), CliError> {
     let secret = choose_secret(&args.secret, false)?;
-    let blob = read_input(&args.input)?;
+    let blob = read_input(&args.input, args.input_limit.maximum_bytes())?;
     let policy = OpenPolicy {
         max_memory_kib: args.max_memory_mib.saturating_mul(KIB_PER_MIB),
         max_iterations: args.max_iterations,
