@@ -168,6 +168,40 @@ jobs:
           maturin develop --release
           pytest tests
 
+  interoperability:
+    name: interoperability (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install pinned toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Build the command-line tool and the Python package
+        run: |
+          cargo build --release -p klyvren-cli --locked
+          python -m venv .venv
+          if [ -d .venv/Scripts ]; then source .venv/Scripts/activate; else source .venv/bin/activate; fi
+          pip install maturin
+          (cd crates/klyvren-python && maturin develop --release)
+      - name: The command line and Python read each other's files
+        run: |
+          if [ -d .venv/Scripts ]; then source .venv/Scripts/activate; else source .venv/bin/activate; fi
+          if [ -f target/release/klyvren.exe ]; then command_line_tool=target/release/klyvren.exe; else command_line_tool=target/release/klyvren; fi
+          python -I tools/check_interoperability.py "$command_line_tool"
+
   sdist:
     name: sdist (build the source package)
     runs-on: ubuntu-latest
