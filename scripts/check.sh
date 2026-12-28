@@ -80,6 +80,22 @@ else
   skipped+=("python")
 fi
 
+interoperability_check() {
+  local virtual_environment=".venv-check"
+  if [ -d "$virtual_environment/Scripts" ]; then source "$virtual_environment/Scripts/activate"; else source "$virtual_environment/bin/activate"; fi
+  cargo build --release -p klyvren-cli --locked || return 1
+  local command_line_tool="target/release/klyvren"
+  [ -f "$command_line_tool.exe" ] && command_line_tool="$command_line_tool.exe"
+  python -I tools/check_interoperability.py "$command_line_tool"
+}
+if [ -d ".venv-check" ] && [[ " ${failed[*]-} " != *" python "* ]]; then
+  run "interoperability" interoperability_check
+else
+  echo; echo "=== interoperability ==="
+  echo "SKIP  needs the python step (it installs the package)"
+  skipped+=("interoperability")
+fi
+
 echo
 echo "================ summary ================"
 [ ${#skipped[@]} -gt 0 ] && echo "skipped: ${skipped[*]}"

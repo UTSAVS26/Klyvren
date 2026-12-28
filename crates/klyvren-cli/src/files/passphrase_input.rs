@@ -10,9 +10,9 @@ use std::path::Path;
 use unicode_normalization::UnicodeNormalization;
 use zeroize::Zeroizing;
 
+use super::file_io::read_small_input;
 use crate::cli_error::CliError;
 use crate::constants::{PASSPHRASE_CONFIRM_PROMPT, PASSPHRASE_PROMPT};
-use crate::file_io::read_small_input;
 
 /// Get a passphrase. With `file`, read it from there (one trailing newline is
 /// removed). Otherwise ask at the terminal; when `confirm` is set (sealing),

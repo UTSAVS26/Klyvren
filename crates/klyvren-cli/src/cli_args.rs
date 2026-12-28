@@ -61,6 +61,25 @@ pub struct GenerateSigningKeyArgs {
     pub public_output: PathBuf,
 }
 
+/// The largest input a command will read, shared by the commands that read a
+/// whole file into memory.
+#[derive(Debug, Args)]
+pub struct InputLimit {
+    /// Most input (MiB) to read into memory. A larger input is refused before
+    /// anything is written.
+    #[arg(long, default_value_t = crate::constants::DEFAULT_MAX_INPUT_MIB)]
+    pub max_input_mib: u64,
+}
+
+impl InputLimit {
+    /// The limit in bytes.
+    #[must_use]
+    pub fn maximum_bytes(&self) -> u64 {
+        self.max_input_mib
+            .saturating_mul(crate::constants::BYTES_PER_MIB)
+    }
+}
+
 /// How a blob's key is supplied: a key file or a passphrase.
 #[derive(Debug, Args)]
 pub struct SecretSource {
@@ -87,6 +106,18 @@ pub struct SealArgs {
     /// Text that binds the file to its purpose; give the same text to `open`.
     #[arg(long, default_value = "")]
     pub context: String,
+    /// With --passphrase: Argon2 memory in MiB (default 64, at least 19).
+    /// Higher is slower and harder to guess.
+    #[arg(long, conflicts_with = "key_file")]
+    pub memory_mib: Option<u32>,
+    /// With --passphrase: Argon2 passes over the memory (default 3).
+    #[arg(long, conflicts_with = "key_file")]
+    pub iterations: Option<u32>,
+    /// With --passphrase: Argon2 parallel lanes (default 1).
+    #[arg(long, conflicts_with = "key_file")]
+    pub lanes: Option<u32>,
+    #[command(flatten)]
+    pub input_limit: InputLimit,
     /// Key file or passphrase.
     #[command(flatten)]
     pub secret: SecretSource,
@@ -108,6 +139,14 @@ pub struct OpenArgs {
     /// for blobs you sealed yourself with heavier settings.
     #[arg(long, default_value_t = crate::constants::DEFAULT_OPEN_MAX_MEMORY_MIB)]
     pub max_memory_mib: u32,
+    /// Most Argon2 iterations a passphrase blob may ask for.
+    #[arg(long, default_value_t = crate::constants::DEFAULT_OPEN_MAX_ITERATIONS)]
+    pub max_iterations: u32,
+    /// Most Argon2 lanes a passphrase blob may ask for.
+    #[arg(long, default_value_t = crate::constants::DEFAULT_OPEN_MAX_LANES)]
+    pub max_lanes: u32,
+    #[command(flatten)]
+    pub input_limit: InputLimit,
     /// Key file or passphrase.
     #[command(flatten)]
     pub secret: SecretSource,
@@ -150,6 +189,8 @@ pub struct SignArgs {
     /// Where to write the signature file (must not exist).
     #[arg(long)]
     pub output: PathBuf,
+    #[command(flatten)]
+    pub input_limit: InputLimit,
 }
 
 /// Options of `verify`.
@@ -167,6 +208,8 @@ pub struct VerifyArgs {
     /// The context text that was used when signing.
     #[arg(long, default_value = "")]
     pub context: String,
+    #[command(flatten)]
+    pub input_limit: InputLimit,
 }
 
 /// Options of `inspect`.

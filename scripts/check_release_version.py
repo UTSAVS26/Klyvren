@@ -6,7 +6,9 @@ Usage: check_release_version.py <tag>        for example: v0.1.0-alpha.2
 
 The tag must be "v" plus the Rust workspace version, and the Python package
 version must be the same version written the Python way (0.1.0-alpha.2 is
-0.1.0a2). Exits with 0 if everything matches, 1 with a message if not.
+0.1.0a2). The fuzz project has its own lock file, which must name the same
+version for the Klyvren crates it uses. Exits with 0 if everything matches, 1
+with a message if not.
 """
 import re
 import sys
@@ -29,6 +31,18 @@ def read_init_version(path: Path) -> str:
     match = re.search(r'^__version__\s*=\s*"([^"]+)"', path.read_text(encoding="utf-8"), re.M)
     if not match:
         sys.exit(f"no __version__ found in {path}")
+    return match.group(1)
+
+
+def read_locked_version(path: Path, package_name: str) -> str:
+    """Return the version a lock file records for one package."""
+    match = re.search(
+        rf'^name = "{re.escape(package_name)}"\s*\nversion = "([^"]+)"',
+        path.read_text(encoding="utf-8"),
+        re.M,
+    )
+    if not match:
+        sys.exit(f"package {package_name} not found in {path}")
     return match.group(1)
 
 
@@ -62,6 +76,13 @@ def main() -> int:
             f"klyvren/__init__.py __version__ {init_version} does not match "
             f"{to_python_version(rust_version)}"
         )
+    for package_name in ("klyvren-core", "klyvren-format"):
+        locked_version = read_locked_version(ROOT / "fuzz/Cargo.lock", package_name)
+        if locked_version != rust_version:
+            problems.append(
+                f"fuzz/Cargo.lock records {package_name} {locked_version}, "
+                f"not {rust_version}; run `cargo update --workspace` in fuzz/"
+            )
     for problem in problems:
         print(f"error: {problem}")
     if not problems:

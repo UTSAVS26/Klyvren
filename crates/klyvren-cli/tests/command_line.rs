@@ -186,6 +186,102 @@ fn seal_and_open_with_a_passphrase_file() {
 }
 
 #[test]
+fn argon2_cost_options_are_stored_and_enforced_on_open() {
+    let directory = TempDir::new().unwrap();
+    let (passphrase_file, plaintext_file, sealed) = (
+        path(&directory, "passphrase_file"),
+        path(&directory, "plaintext"),
+        path(&directory, "sealed_file"),
+    );
+    std::fs::write(&passphrase_file, b"correct horse\n").unwrap();
+    std::fs::write(&plaintext_file, b"hello").unwrap();
+    let seal = klyvren(&[
+        "seal",
+        "--passphrase",
+        "--passphrase-file",
+        &passphrase_file,
+        "--input",
+        &plaintext_file,
+        "--output",
+        &sealed,
+        "--memory-mib",
+        "19",
+        "--iterations",
+        "4",
+        "--lanes",
+        "2",
+    ]);
+    assert!(
+        seal.status.success(),
+        "{}",
+        String::from_utf8_lossy(&seal.stderr)
+    );
+    let base = [
+        "open",
+        "--passphrase",
+        "--passphrase-file",
+        passphrase_file.as_str(),
+        "--input",
+        sealed.as_str(),
+    ];
+    for limit in [
+        ["--max-iterations", "3"],
+        ["--max-lanes", "1"],
+        ["--max-memory-mib", "18"],
+    ] {
+        let mut arguments = base.to_vec();
+        arguments.extend(limit);
+        let out = klyvren(&arguments);
+        assert!(!out.status.success(), "{limit:?} must refuse the blob");
+        assert!(out.stdout.is_empty());
+    }
+    let open = klyvren(&base);
+    assert_eq!(open.stdout, b"hello");
+}
+
+#[test]
+fn argon2_cost_options_need_a_passphrase_and_valid_values() {
+    let directory = TempDir::new().unwrap();
+    let (key, plaintext_file, passphrase_file) = (
+        path(&directory, "key_file"),
+        path(&directory, "plaintext"),
+        path(&directory, "passphrase_file"),
+    );
+    std::fs::write(&plaintext_file, b"x").unwrap();
+    std::fs::write(&passphrase_file, b"passphrase_file\n").unwrap();
+    assert!(
+        klyvren(&["generate-key", "--output", &key])
+            .status
+            .success()
+    );
+    let with_key = klyvren(&[
+        "seal",
+        "--key-file",
+        &key,
+        "--input",
+        &plaintext_file,
+        "--iterations",
+        "3",
+    ]);
+    assert_eq!(with_key.status.code(), Some(2), "usage error");
+    let too_weak = klyvren(&[
+        "seal",
+        "--passphrase",
+        "--passphrase-file",
+        &passphrase_file,
+        "--input",
+        &plaintext_file,
+        "--memory-mib",
+        "1",
+    ]);
+    assert!(!too_weak.status.success());
+    assert!(
+        too_weak.stdout.is_empty(),
+        "nothing is written for a refused setting"
+    );
+}
+
+#[test]
 fn sign_and_verify() {
     let dir = TempDir::new().unwrap();
     let (secret, public, msg, sig) = (
@@ -301,4 +397,219 @@ fn a_bad_key_file_is_reported_without_echoing_its_contents() {
     let out = klyvren(&["seal", "--key-file", &key, "--input", &key]);
     assert_eq!(out.status.code(), Some(3));
     assert!(!String::from_utf8_lossy(&out.stderr).contains("SECRETLOOKING"));
+}
+
+#[test]
+fn input_larger_than_the_limit_is_refused_and_nothing_is_written() {
+    let directory = TempDir::new().unwrap();
+    let (key_file, plaintext_file, sealed_file) = (
+        path(&directory, "key_file"),
+        path(&directory, "plaintext_file"),
+        path(&directory, "sealed_file"),
+    );
+    std::fs::write(&plaintext_file, vec![7_u8; 2 * 1024 * 1024]).unwrap();
+    assert!(
+        klyvren(&["generate-key", "--output", &key_file])
+            .status
+            .success()
+    );
+    let refused = klyvren(&[
+        "seal",
+        "--key-file",
+        &key_file,
+        "--input",
+        &plaintext_file,
+        "--output",
+        &sealed_file,
+        "--max-input-mib",
+        "1",
+    ]);
+    assert_eq!(refused.status.code(), Some(3));
+    assert!(!exists(&sealed_file), "no output for a refused input");
+    let accepted = klyvren(&[
+        "seal",
+        "--key-file",
+        &key_file,
+        "--input",
+        &plaintext_file,
+        "--output",
+        &sealed_file,
+        "--max-input-mib",
+        "2",
+    ]);
+    assert!(accepted.status.success());
+}
+
+#[test]
+fn damaged_or_mismatched_input_never_leaves_output_behind() {
+    let directory = TempDir::new().unwrap();
+    let (key_file, other_key_file, plaintext_file, sealed_file) = (
+        path(&directory, "key_file"),
+        path(&directory, "other_key_file"),
+        path(&directory, "plaintext_file"),
+        path(&directory, "sealed_file"),
+    );
+    std::fs::write(&plaintext_file, b"important data").unwrap();
+    for key in [&key_file, &other_key_file] {
+        assert!(klyvren(&["generate-key", "--output", key]).status.success());
+    }
+    assert!(
+        klyvren(&[
+            "seal",
+            "--key-file",
+            &key_file,
+            "--input",
+            &plaintext_file,
+            "--output",
+            &sealed_file,
+        ])
+        .status
+        .success()
+    );
+    let sealed_bytes = std::fs::read(&sealed_file).unwrap();
+
+    let truncated_file = path(&directory, "truncated_file");
+    std::fs::write(&truncated_file, &sealed_bytes[..sealed_bytes.len() - 5]).unwrap();
+    let mut flipped_bytes = sealed_bytes.clone();
+    let last_index = flipped_bytes.len() - 1;
+    flipped_bytes[last_index] ^= 1;
+    let flipped_file = path(&directory, "flipped_file");
+    std::fs::write(&flipped_file, &flipped_bytes).unwrap();
+
+    let cases = [
+        (&truncated_file, &key_file),
+        (&flipped_file, &key_file),
+        (&sealed_file, &other_key_file),
+    ];
+    for (index, (input_file, key)) in cases.into_iter().enumerate() {
+        let output_file = path(&directory, &format!("opened_{index}"));
+        let result = klyvren(&[
+            "open",
+            "--key-file",
+            key,
+            "--input",
+            input_file,
+            "--output",
+            &output_file,
+        ]);
+        assert!(!result.status.success(), "case {index} must fail");
+        assert!(result.stdout.is_empty(), "case {index} printed data");
+        assert!(!exists(&output_file), "case {index} left a file behind");
+    }
+}
+
+#[test]
+fn writing_into_a_missing_folder_fails_cleanly() {
+    let directory = TempDir::new().unwrap();
+    let (key_file, plaintext_file) = (
+        path(&directory, "key_file"),
+        path(&directory, "plaintext_file"),
+    );
+    std::fs::write(&plaintext_file, b"data").unwrap();
+    assert!(
+        klyvren(&["generate-key", "--output", &key_file])
+            .status
+            .success()
+    );
+    let missing_output = path(&directory, "no_such_folder/sealed_file");
+    let result = klyvren(&[
+        "seal",
+        "--key-file",
+        &key_file,
+        "--input",
+        &plaintext_file,
+        "--output",
+        &missing_output,
+    ]);
+    assert_eq!(result.status.code(), Some(3));
+    assert!(result.stdout.is_empty());
+    assert!(!exists(&missing_output));
+}
+
+#[cfg(unix)]
+#[test]
+fn writing_into_a_read_only_folder_fails_and_leaves_nothing() {
+    use std::os::unix::fs::PermissionsExt;
+    let directory = TempDir::new().unwrap();
+    let (key_file, plaintext_file) = (
+        path(&directory, "key_file"),
+        path(&directory, "plaintext_file"),
+    );
+    std::fs::write(&plaintext_file, b"data").unwrap();
+    assert!(
+        klyvren(&["generate-key", "--output", &key_file])
+            .status
+            .success()
+    );
+    let read_only_directory = directory.path().join("read_only");
+    std::fs::create_dir(&read_only_directory).unwrap();
+    std::fs::set_permissions(&read_only_directory, std::fs::Permissions::from_mode(0o500)).unwrap();
+    let output_file = read_only_directory
+        .join("sealed_file")
+        .to_string_lossy()
+        .into_owned();
+    let result = klyvren(&[
+        "seal",
+        "--key-file",
+        &key_file,
+        "--input",
+        &plaintext_file,
+        "--output",
+        &output_file,
+    ]);
+    // Restore access so the temporary folder can be removed.
+    std::fs::set_permissions(&read_only_directory, std::fs::Permissions::from_mode(0o700)).unwrap();
+    // A user who can ignore folder permissions (root) can still write; only check the refusal otherwise.
+    if !exists(&output_file) {
+        assert_eq!(result.status.code(), Some(3));
+        assert!(
+            std::fs::read_dir(&read_only_directory)
+                .unwrap()
+                .next()
+                .is_none()
+        );
+    }
+}
+
+#[test]
+fn inspect_reads_only_the_front_of_the_file() {
+    let directory = TempDir::new().unwrap();
+    let (key_file, plaintext_file, sealed_file, front_file) = (
+        path(&directory, "key_file"),
+        path(&directory, "plaintext_file"),
+        path(&directory, "sealed_file"),
+        path(&directory, "front_file"),
+    );
+    std::fs::write(&plaintext_file, vec![1_u8; 1000]).unwrap();
+    assert!(
+        klyvren(&["generate-key", "--output", &key_file])
+            .status
+            .success()
+    );
+    assert!(
+        klyvren(&[
+            "seal",
+            "--key-file",
+            &key_file,
+            "--input",
+            &plaintext_file,
+            "--output",
+            &sealed_file,
+        ])
+        .status
+        .success()
+    );
+    let sealed_bytes = std::fs::read(&sealed_file).unwrap();
+    // Only the header and the nonce: not a complete blob, but enough to inspect.
+    std::fs::write(&front_file, &sealed_bytes[..33]).unwrap();
+    let result = klyvren(&["inspect", "--input", &front_file]);
+    let text = String::from_utf8_lossy(&result.stdout).into_owned();
+    assert!(result.status.success(), "{text}");
+    assert!(text.contains("mode: key"));
+    assert!(text.contains("total size: 33 bytes"));
+    let whole = klyvren(&["inspect", "--input", &sealed_file]);
+    assert!(
+        String::from_utf8_lossy(&whole.stdout)
+            .contains(&format!("total size: {} bytes", sealed_bytes.len()))
+    );
 }

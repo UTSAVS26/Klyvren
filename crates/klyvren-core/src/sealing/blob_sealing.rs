@@ -5,7 +5,7 @@
 use klyvren_format::constants::{AUTH_TAG_SIZE_BYTES, NONCE_SIZE_BYTES};
 use klyvren_format::{Header, ParsedBlob, build_associated_data, build_blob};
 
-use crate::cipher::{decrypt_with_xchacha20poly1305, encrypt_with_xchacha20poly1305};
+use super::cipher::{decrypt_with_xchacha20poly1305, encrypt_with_xchacha20poly1305};
 use crate::constants::{KEY_SIZE_BYTES, MAX_PLAINTEXT_SIZE_BYTES};
 use crate::error::Error;
 
@@ -27,7 +27,7 @@ pub(crate) fn seal_into_blob(
     let associated_data = build_associated_data(&header.to_bytes(), context)?;
     let ciphertext_and_tag =
         encrypt_with_xchacha20poly1305(encryption_key, nonce, &associated_data, plaintext)?;
-    Ok(build_blob(header, nonce, &ciphertext_and_tag))
+    Ok(build_blob(header, nonce, &ciphertext_and_tag)?)
 }
 
 /// Check the tag of an already-parsed blob and return the plaintext.

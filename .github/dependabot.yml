@@ -6,6 +6,13 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     labels: [dependencies]
+  - package-ecosystem: cargo
+    directory: /fuzz
+    # The fuzz crate is outside the main workspace, so it has its own lock file.
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    labels: [dependencies]
   - package-ecosystem: github-actions
     directory: /
     schedule:

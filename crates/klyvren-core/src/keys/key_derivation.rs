@@ -4,12 +4,12 @@
 use hkdf::Hkdf;
 use sha2::Sha256;
 
+use super::key::Key;
 use crate::constants::{
     DERIVE_KEY_DOMAIN_TAG, DERIVE_KEY_LABEL_MAX_BYTES, DERIVE_KEY_LABEL_MIN_BYTES,
     DERIVE_KEY_SEPARATOR_BYTE, KEY_SIZE_BYTES,
 };
 use crate::error::Error;
-use crate::key::Key;
 
 /// Derive a new [`Key`] from `parent` and a `label` that names its purpose.
 ///

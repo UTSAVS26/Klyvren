@@ -7,16 +7,48 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::cli_error::CliError;
-use crate::constants::{MAX_INPUT_SIZE_BYTES, MAX_SMALL_FILE_SIZE_BYTES, STDIO_PATH_MARKER};
+use crate::constants::{MAX_SMALL_FILE_SIZE_BYTES, STDIO_PATH_MARKER};
 
 fn is_stdio(path: &Path) -> bool {
     path.as_os_str() == STDIO_PATH_MARKER
 }
 
 /// Read a whole file, or standard input if the path is `-`, refusing more
-/// than [`MAX_INPUT_SIZE_BYTES`].
-pub fn read_input(path: &Path) -> Result<Vec<u8>, CliError> {
-    read_input_limited(path, MAX_INPUT_SIZE_BYTES)
+/// than `maximum_bytes`.
+pub fn read_input(path: &Path, maximum_bytes: u64) -> Result<Vec<u8>, CliError> {
+    read_input_limited(path, maximum_bytes)
+}
+
+/// The first bytes of a file, and the size of the whole file when it is known.
+pub struct FileFront {
+    /// At most the requested number of bytes from the start of the input.
+    pub bytes: Vec<u8>,
+    /// The full size in bytes, or `None` for standard input and anything else
+    /// that is not a regular file.
+    pub total_size_bytes: Option<u64>,
+}
+
+/// Read at most `count` bytes from the start of a file (or standard input for
+/// `-`) without reading the rest. The total size comes from the file's
+/// metadata, so a very large file costs no more than a small one.
+pub fn read_front(path: &Path, count: u64) -> Result<FileFront, CliError> {
+    let total_size_bytes = if is_stdio(path) {
+        None
+    } else {
+        fs::metadata(path)
+            .ok()
+            .filter(fs::Metadata::is_file)
+            .map(|metadata| metadata.len())
+    };
+    let mut bytes = Vec::new();
+    open_input(path)?
+        .take(count)
+        .read_to_end(&mut bytes)
+        .map_err(|_| CliError::file("could not read the input"))?;
+    Ok(FileFront {
+        bytes,
+        total_size_bytes,
+    })
 }
 
 /// Read a small file (key, signature, passphrase), refusing more than

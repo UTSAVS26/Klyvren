@@ -4,9 +4,9 @@
 use klyvren_format::constants::NONCE_SIZE_BYTES;
 use klyvren_format::{Header, parse_blob};
 
-use crate::blob_sealing::{open_parsed_blob, seal_into_blob};
+use super::blob_sealing::{open_parsed_blob, seal_into_blob};
 use crate::error::Error;
-use crate::key::Key;
+use crate::keys::Key;
 use crate::random::generate_random_array;
 
 /// Encrypt and authenticate `plaintext` with `key`.

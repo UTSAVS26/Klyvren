@@ -17,10 +17,10 @@ use serde_json::Value;
 
 use crate::constants::{KEY_SIZE_BYTES, SIGNING_KEY_SIZE_BYTES};
 use crate::hashing::sha256;
-use crate::key::Key;
-use crate::key_derivation::derive_key;
-use crate::key_sealing::{open_with_key, seal_with_key_and_nonce};
-use crate::passphrase_sealing::{open_with_passphrase, seal_with_params_and_nonce};
+use crate::keys::Key;
+use crate::keys::derive_key;
+use crate::sealing::{open_with_key, seal_with_key_and_nonce};
+use crate::sealing::{open_with_passphrase, seal_with_params_and_nonce};
 use crate::signing::{Signature, SigningKey, VerifyingKey, sign, verify};
 
 /// The published vectors, compiled into the library.
@@ -238,11 +238,13 @@ fn check_seal_passphrase(vectors: &Value, passed: &mut usize) -> Outcome<()> {
         let context = bytes(item, "context")?;
         let plaintext = bytes(item, "plaintext")?;
         let blob = bytes(item, "blob")?;
-        let params = PasswordParams {
-            memory_kib: number(item, "memory_kib")?,
-            iterations: number(item, "iterations")?,
-            lanes: number(item, "lanes")?,
-            salt: array(item, "salt")?,
+        let Ok(params) = PasswordParams::new(
+            number(item, "memory_kib")?,
+            number(item, "iterations")?,
+            number(item, "lanes")?,
+            array(item, "salt")?,
+        ) else {
+            return fail("vectors: passphrase settings outside the format limits");
         };
         let sealed = seal_with_params_and_nonce(
             &passphrase,

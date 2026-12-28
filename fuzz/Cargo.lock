@@ -286,7 +286,7 @@ dependencies = [
 
 [[package]]
 name = "klyvren-core"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.3"
 dependencies = [
  "argon2",
  "chacha20poly1305",
@@ -302,7 +302,7 @@ dependencies = [
 
 [[package]]
 name = "klyvren-format"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.3"
 
 [[package]]
 name = "klyvren-fuzz"

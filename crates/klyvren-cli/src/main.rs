@@ -6,9 +6,7 @@ mod cli_args;
 mod cli_error;
 mod commands;
 mod constants;
-mod file_io;
-mod key_files;
-mod passphrase_input;
+mod files;
 
 use std::process::ExitCode;
 
