@@ -186,6 +186,94 @@ fn seal_and_open_with_a_passphrase_file() {
 }
 
 #[test]
+fn argon2_cost_options_are_stored_and_enforced_on_open() {
+    let dir = TempDir::new().unwrap();
+    let (pw, plain, sealed) = (path(&dir, "pw"), path(&dir, "p"), path(&dir, "s"));
+    std::fs::write(&pw, b"correct horse\n").unwrap();
+    std::fs::write(&plain, b"hello").unwrap();
+    let seal = klyvren(&[
+        "seal",
+        "--passphrase",
+        "--passphrase-file",
+        &pw,
+        "--input",
+        &plain,
+        "--output",
+        &sealed,
+        "--memory-mib",
+        "19",
+        "--iterations",
+        "4",
+        "--lanes",
+        "2",
+    ]);
+    assert!(
+        seal.status.success(),
+        "{}",
+        String::from_utf8_lossy(&seal.stderr)
+    );
+    let base = [
+        "open",
+        "--passphrase",
+        "--passphrase-file",
+        pw.as_str(),
+        "--input",
+        sealed.as_str(),
+    ];
+    for limit in [
+        ["--max-iterations", "3"],
+        ["--max-lanes", "1"],
+        ["--max-memory-mib", "18"],
+    ] {
+        let mut args = base.to_vec();
+        args.extend(limit);
+        let out = klyvren(&args);
+        assert!(!out.status.success(), "{limit:?} must refuse the blob");
+        assert!(out.stdout.is_empty());
+    }
+    let open = klyvren(&base);
+    assert_eq!(open.stdout, b"hello");
+}
+
+#[test]
+fn argon2_cost_options_need_a_passphrase_and_valid_values() {
+    let dir = TempDir::new().unwrap();
+    let (key, plain, pw) = (path(&dir, "k"), path(&dir, "p"), path(&dir, "pw"));
+    std::fs::write(&plain, b"x").unwrap();
+    std::fs::write(&pw, b"pw\n").unwrap();
+    assert!(
+        klyvren(&["generate-key", "--output", &key])
+            .status
+            .success()
+    );
+    let with_key = klyvren(&[
+        "seal",
+        "--key-file",
+        &key,
+        "--input",
+        &plain,
+        "--iterations",
+        "3",
+    ]);
+    assert_eq!(with_key.status.code(), Some(2), "usage error");
+    let too_weak = klyvren(&[
+        "seal",
+        "--passphrase",
+        "--passphrase-file",
+        &pw,
+        "--input",
+        &plain,
+        "--memory-mib",
+        "1",
+    ]);
+    assert!(!too_weak.status.success());
+    assert!(
+        too_weak.stdout.is_empty(),
+        "nothing is written for a refused setting"
+    );
+}
+
+#[test]
 fn sign_and_verify() {
     let dir = TempDir::new().unwrap();
     let (secret, public, msg, sig) = (

@@ -87,6 +87,16 @@ pub struct SealArgs {
     /// Text that binds the file to its purpose; give the same text to `open`.
     #[arg(long, default_value = "")]
     pub context: String,
+    /// With --passphrase: Argon2 memory in MiB (default 64, at least 19).
+    /// Higher is slower and harder to guess.
+    #[arg(long, conflicts_with = "key_file")]
+    pub memory_mib: Option<u32>,
+    /// With --passphrase: Argon2 passes over the memory (default 3).
+    #[arg(long, conflicts_with = "key_file")]
+    pub iterations: Option<u32>,
+    /// With --passphrase: Argon2 parallel lanes (default 1).
+    #[arg(long, conflicts_with = "key_file")]
+    pub lanes: Option<u32>,
     /// Key file or passphrase.
     #[command(flatten)]
     pub secret: SecretSource,
@@ -108,6 +118,12 @@ pub struct OpenArgs {
     /// for blobs you sealed yourself with heavier settings.
     #[arg(long, default_value_t = crate::constants::DEFAULT_OPEN_MAX_MEMORY_MIB)]
     pub max_memory_mib: u32,
+    /// Most Argon2 iterations a passphrase blob may ask for.
+    #[arg(long, default_value_t = crate::constants::DEFAULT_OPEN_MAX_ITERATIONS)]
+    pub max_iterations: u32,
+    /// Most Argon2 lanes a passphrase blob may ask for.
+    #[arg(long, default_value_t = crate::constants::DEFAULT_OPEN_MAX_LANES)]
+    pub max_lanes: u32,
     /// Key file or passphrase.
     #[command(flatten)]
     pub secret: SecretSource,

@@ -2,8 +2,8 @@
 //! `seal` and `open`.
 
 use klyvren_core::{
-    Key, OpenPolicy, open_with_key, open_with_passphrase_and_policy, seal_with_key,
-    seal_with_passphrase,
+    Key, OpenPolicy, PassphraseCost, open_with_key, open_with_passphrase_and_policy, seal_with_key,
+    seal_with_passphrase_and_cost,
 };
 
 use crate::cli_args::{OpenArgs, SealArgs, SecretSource};
@@ -37,7 +37,15 @@ pub fn seal(args: &SealArgs) -> Result<(), CliError> {
     let blob = match &secret {
         Secret::Key(key) => seal_with_key(key, &plaintext, args.context.as_bytes())?,
         Secret::Passphrase(pass) => {
-            seal_with_passphrase(pass, &plaintext, args.context.as_bytes())?
+            let defaults = PassphraseCost::default();
+            let cost = PassphraseCost {
+                memory_kib: args.memory_mib.map_or(defaults.memory_kib, |mebibytes| {
+                    mebibytes.saturating_mul(KIB_PER_MIB)
+                }),
+                iterations: args.iterations.unwrap_or(defaults.iterations),
+                lanes: args.lanes.unwrap_or(defaults.lanes),
+            };
+            seal_with_passphrase_and_cost(pass, &plaintext, args.context.as_bytes(), cost)?
         }
     };
     write_output(args.output.as_deref(), &blob, false)
@@ -49,7 +57,8 @@ pub fn open(args: &OpenArgs) -> Result<(), CliError> {
     let blob = read_input(&args.input)?;
     let policy = OpenPolicy {
         max_memory_kib: args.max_memory_mib.saturating_mul(KIB_PER_MIB),
-        ..OpenPolicy::default()
+        max_iterations: args.max_iterations,
+        max_lanes: args.max_lanes,
     };
     let plaintext = zeroize::Zeroizing::new(match &secret {
         Secret::Key(key) => open_with_key(key, &blob, args.context.as_bytes())?,

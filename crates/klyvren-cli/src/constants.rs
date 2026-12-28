@@ -17,10 +17,14 @@ pub const MAX_INPUT_SIZE_BYTES: u64 = 4_294_967_295 + 1024;
 /// Largest key, signature or passphrase file the tool will read, in bytes.
 pub const MAX_SMALL_FILE_SIZE_BYTES: u64 = 4096;
 
-/// KiB in one MiB, for converting the `--max-memory-mib` option.
+/// KiB in one MiB, for converting the `--max-memory-mib` and `--memory-mib` options.
 pub const KIB_PER_MIB: u32 = 1024;
 /// Default for `--max-memory-mib` when opening (matches the library default).
 pub const DEFAULT_OPEN_MAX_MEMORY_MIB: u32 = 256;
+/// Default for `--max-iterations` when opening (matches the library default).
+pub const DEFAULT_OPEN_MAX_ITERATIONS: u32 = 10;
+/// Default for `--max-lanes` when opening (matches the library default).
+pub const DEFAULT_OPEN_MAX_LANES: u32 = 4;
 
 /// Path value that means "standard input" or "standard output".
 pub const STDIO_PATH_MARKER: &str = "-";
