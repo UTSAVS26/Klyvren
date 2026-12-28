@@ -13,7 +13,7 @@ use klyvren_format::constants::{
 use klyvren_format::{Header, PasswordParams, parse_blob};
 use zeroize::Zeroizing;
 
-use crate::blob_sealing::{open_parsed_blob, seal_into_blob};
+use super::blob_sealing::{open_parsed_blob, seal_into_blob};
 use crate::constants::{
     KEY_SIZE_BYTES, OPEN_DEFAULT_MAX_ITERATIONS, OPEN_DEFAULT_MAX_LANES,
     OPEN_DEFAULT_MAX_MEMORY_KIB,

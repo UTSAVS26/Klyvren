@@ -17,10 +17,10 @@ use serde_json::Value;
 
 use crate::constants::{KEY_SIZE_BYTES, SIGNING_KEY_SIZE_BYTES};
 use crate::hashing::sha256;
-use crate::key::Key;
-use crate::key_derivation::derive_key;
-use crate::key_sealing::{open_with_key, seal_with_key_and_nonce};
-use crate::passphrase_sealing::{open_with_passphrase, seal_with_params_and_nonce};
+use crate::keys::Key;
+use crate::keys::derive_key;
+use crate::sealing::{open_with_key, seal_with_key_and_nonce};
+use crate::sealing::{open_with_passphrase, seal_with_params_and_nonce};
 use crate::signing::{Signature, SigningKey, VerifyingKey, sign, verify};
 
 /// The published vectors, compiled into the library.
