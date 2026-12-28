@@ -10,14 +10,14 @@
 //! [`parse_blob`] checks structure only. It does not decrypt anything, so nothing
 //! it returns can be trusted until the AEAD tag has been verified.
 
-use crate::byte_reader::Reader;
+use super::byte_reader::Reader;
 use crate::constants::{
     ALGORITHM_SUITE_CLASSICAL, AUTH_TAG_SIZE_BYTES, BLOB_FORMAT_VERSION, BLOB_START_MARKER,
     NONCE_SIZE_BYTES, PASSWORD_SALT_SIZE_BYTES, SEAL_MODE_PASSPHRASE, SEAL_MODE_RAW_KEY,
 };
 use crate::error::FormatError;
 use crate::header::Header;
-use crate::password_params::PasswordParams;
+use crate::header::PasswordParams;
 
 /// A blob split into borrowed parts. Nothing here is authenticated yet.
 ///
@@ -27,7 +27,7 @@ pub struct ParsedBlob<'a> {
     /// The decoded header.
     pub header: Header,
     /// The exact header bytes as found in the blob. They are needed unchanged
-    /// to rebuild the AAD (see [`crate::associated_data::build_associated_data`]).
+    /// to rebuild the AAD (see [`crate::build_associated_data`]).
     pub header_bytes: &'a [u8],
     /// The random nonce that was used to encrypt.
     pub nonce: [u8; NONCE_SIZE_BYTES],

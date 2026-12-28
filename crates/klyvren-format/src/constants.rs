@@ -58,7 +58,7 @@ pub const PASSWORD_SALT_SIZE_BYTES: usize = 16;
 pub const RESERVED_HYBRID_FIELD_LENGTH_SIZE_BYTES: usize = 2;
 /// Size in bytes of the number that records the context's length inside the
 /// authenticated data (a big-endian `u64`; see
-/// [`crate::associated_data::build_associated_data`]).
+/// [`crate::build_associated_data`]).
 pub const CONTEXT_LENGTH_PREFIX_SIZE_BYTES: usize = 8;
 
 // ---------------------------------------------------------------------------

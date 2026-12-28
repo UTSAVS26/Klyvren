@@ -14,7 +14,9 @@ use crate::constants::{
     ALGORITHM_SUITE_CLASSICAL, BLOB_FORMAT_VERSION, BLOB_START_MARKER,
     RESERVED_HYBRID_FIELD_LENGTH_SIZE_BYTES, SEAL_MODE_PASSPHRASE, SEAL_MODE_RAW_KEY,
 };
-use crate::password_params::PasswordParams;
+mod password_params;
+
+pub use password_params::PasswordParams;
 
 /// How the blob's encryption key is obtained. This is the decoded form of the
 /// header; [`Header::to_bytes`] turns it back into bytes.
