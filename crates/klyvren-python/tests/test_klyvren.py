@@ -102,6 +102,21 @@ def test_passphrase_cost_settings_and_open_limit():
         klyvren.seal_with_passphrase(b"pw", b"x", memory_kib=8)
 
 
+def test_open_limits_for_iterations_and_lanes():
+    blob = klyvren.seal_with_passphrase(
+        b"pw", b"x", memory_kib=19456, iterations=4, lanes=2
+    )
+    with pytest.raises(klyvren.KlyvrenError):
+        klyvren.open_with_passphrase(b"pw", blob, max_iterations=3)
+    with pytest.raises(klyvren.KlyvrenError):
+        klyvren.open_with_passphrase(b"pw", blob, max_lanes=1)
+    assert klyvren.open_with_passphrase(b"pw", blob) == b"x"
+    assert (
+        klyvren.open_with_passphrase(b"pw", blob, max_iterations=4, max_lanes=2)
+        == b"x"
+    )
+
+
 def test_other_threads_run_while_argon2_works():
     import threading
     import time

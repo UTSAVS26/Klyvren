@@ -86,21 +86,31 @@ pub(crate) fn seal_with_passphrase<'py>(
 /// Check and decrypt a blob made by `seal_with_passphrase`.
 ///
 /// A blob that asks for more than `max_memory_mib` MiB of Argon2 memory
-/// (default 256) is refused before any work is done, because the blob is not
-/// trusted yet. Raise it only for blobs you sealed with heavier settings.
+/// (default 256), more than `max_iterations` passes (default 10) or more than
+/// `max_lanes` lanes (default 4) is refused before any work is done, because
+/// the blob is not trusted yet. Raise a limit only for blobs you sealed with
+/// heavier settings.
 #[pyfunction]
-#[pyo3(signature = (passphrase, blob, context=None, max_memory_mib=None))]
+#[pyo3(signature = (passphrase, blob, context=None, max_memory_mib=None, max_iterations=None, max_lanes=None))]
 pub(crate) fn open_with_passphrase<'py>(
     py: Python<'py>,
     passphrase: &Bound<'py, PyAny>,
     blob: &[u8],
     context: Option<&[u8]>,
     max_memory_mib: Option<u32>,
+    max_iterations: Option<u32>,
+    max_lanes: Option<u32>,
 ) -> PyResult<Bound<'py, PyBytes>> {
     let passphrase = passphrase_from_argument(passphrase)?;
     let mut policy = core::OpenPolicy::default();
     if let Some(mebibytes) = max_memory_mib {
         policy.max_memory_kib = mebibytes.saturating_mul(KIB_PER_MIB);
+    }
+    if let Some(iterations) = max_iterations {
+        policy.max_iterations = iterations;
+    }
+    if let Some(lanes) = max_lanes {
+        policy.max_lanes = lanes;
     }
     let context = context.unwrap_or_default();
     let plain = py

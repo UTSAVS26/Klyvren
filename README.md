@@ -95,7 +95,7 @@ You do not have to trust the authors.
 - **No nonce argument.** Every seal draws a fresh random nonce. You cannot pass one in.
 - **The header is authenticated.** A blob cannot be downgraded to another mode or algorithm set.
 - **One error.** A wrong key, a wrong context and tampered data all give the same message and exit code, so failures reveal nothing.
-- **Weak or absurd settings are refused.** A tampered passphrase header cannot lower the password-hashing cost, and a blob cannot make you spend more than 256 MiB of memory unless you raise the limit yourself (`--max-memory-mib` on the command line, `max_memory_mib` in Python, `OpenPolicy` in Rust).
+- **Weak or absurd settings are refused.** A tampered passphrase header cannot lower the password-hashing cost, and a blob cannot make you spend more than 256 MiB of memory, 10 iterations or 4 lanes unless you raise the limit yourself (`--max-memory-mib`, `--max-iterations` and `--max-lanes` on the command line, `max_memory_mib`, `max_iterations` and `max_lanes` in Python, `OpenPolicy` in Rust). When sealing with a passphrase, `--memory-mib`, `--iterations` and `--lanes` (Python: `memory_kib`, `iterations`, `lanes`) set the cost.
 - **Typed passphrases match everywhere.** The command-line tool and the Python package normalise text passphrases to Unicode NFKC, so the same passphrase typed on another system still opens the file. The Rust library uses the bytes exactly as given.
 - **Files are written safely.** The command-line tool never overwrites a file, writes each file completely or not at all, and makes decrypted output readable only by its owner.
 - **Keys stay quiet.** Keys are wiped when dropped and never printed or logged. Rust's `Debug` shows `Key(..)`.

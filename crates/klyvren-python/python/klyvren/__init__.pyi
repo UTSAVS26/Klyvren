@@ -32,6 +32,8 @@ def open_with_passphrase(
     blob: bytes,
     context: Optional[bytes] = None,
     max_memory_mib: Optional[int] = None,
+    max_iterations: Optional[int] = None,
+    max_lanes: Optional[int] = None,
 ) -> bytes: ...
 def sha256(data: bytes) -> bytes: ...
 @overload
