@@ -11,11 +11,11 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use klyvren_core::{Key, Signature, SigningKey, VerifyingKey};
 use zeroize::Zeroizing;
 
+use super::file_io::{read_small_input, write_new_file};
 use crate::cli_error::CliError;
 use crate::constants::{
     KEY_FILE_PREFIX, SIGNATURE_FILE_PREFIX, SIGNING_KEY_FILE_PREFIX, VERIFYING_KEY_FILE_PREFIX,
 };
-use crate::file_io::{read_small_input, write_new_file};
 
 /// Turn bytes into the one-line file text.
 fn encode_line(prefix: &str, bytes: &[u8]) -> String {
