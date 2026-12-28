@@ -2,6 +2,30 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Pre-release versions may change without notice.
 
+## [Unreleased] - 0.1.0-alpha.3
+
+Work toward alpha.3. Tracked in the 0.1.0-alpha.3 milestone on GitHub; this part covers the security and correctness fixes (issue #8). The file format is unchanged.
+
+### Security
+- **Python returns plaintext more carefully.** `open_with_key` and `open_with_passphrase` wipe the Rust copy of the decrypted data once it has been copied into the Python `bytes` object. Python `bytes` themselves cannot be wiped; the documentation says so.
+- **Large inputs no longer block other Python threads.** `sha256`, `derive_key`, `sign` and `verify` release the interpreter lock, as sealing and opening already did.
+- **The command-line tool reads only what it needs.** `inspect` reads the first 64 bytes of a file instead of the whole file, so inspecting a very large sealed file is instant. `--max-input-mib` sets the most that `seal`, `open`, `sign` and `verify` will read into memory (default 4096).
+
+### Changed (may affect code that uses the Rust crates)
+- **`klyvren-format` can no longer build an invalid header or blob.** `PasswordParams::new` checks the Argon2 limits and the fields are private (use `memory_kib()`, `iterations()`, `lanes()` and `salt()`). `build_blob` returns a `Result` and refuses a ciphertext shorter than the tag. The public `check_limits` function is removed.
+- The modules inside each crate are grouped into folders by job. The names exported from the crate roots, and `klyvren_core::constants` and `klyvren_format::constants`, are unchanged; paths such as `klyvren_core::key::Key` are no longer public, so use `klyvren_core::Key`.
+
+### Added
+- **Every Argon2 setting can be chosen and limited.** The command-line `seal` takes `--memory-mib`, `--iterations` and `--lanes`; `open` takes `--max-iterations` and `--max-lanes` next to `--max-memory-mib`. Python `open_with_passphrase` takes `max_iterations` and `max_lanes`.
+- `klyvren_format::parse_header` reads and checks only the header and nonce at the front of a blob.
+- An interoperability check (`tools/check_interoperability.py`, run on Linux, macOS and Windows in continuous integration) that seals with the command line and opens with Python, and the reverse.
+- Tests for failure cases: truncated, damaged and wrong-key input, a missing or read-only output folder and an oversized input leave no output behind.
+- A manual fuzz run can choose how many seconds to fuzz each target.
+
+### Fixed
+- The weekly fuzz workflow failed to build because the fuzz tool defaulted to a target where the address sanitizer does not work. It now builds for the standard Linux target.
+- Dependabot now also watches the fuzz project's dependencies, and the release version check fails if `fuzz/Cargo.lock` names a different Klyvren version.
+
 ## [0.1.0-alpha.2] - 2026-12-23
 
 A security-hardening release that follows an outside review of alpha.1. alpha.1 is yanked with this release, so new installs get the fixes. The file format is unchanged: blobs sealed by alpha.1 still open (see the passphrase note below).
