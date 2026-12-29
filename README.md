@@ -10,6 +10,8 @@ Seal data with a key or a passphrase, hash, derive keys, sign and verify, with o
 
 - [Install](#install)
 - [Use it](#use-it)
+- [What it is for](#what-it-is-for)
+- [If a key or passphrase is lost](#if-a-key-or-passphrase-is-lost)
 - [What it uses](#what-it-uses)
 - [Check it yourself](#check-it-yourself)
 - [Why it is hard to misuse](#why-it-is-hard-to-misuse)
@@ -67,6 +69,21 @@ klyvren self-test
 
 The `context` is text you choose that ties a blob (or signature) to its purpose. It is checked but not stored, so a blob sealed for one purpose does not open under another. Existing files are never overwritten.
 
+## What it is for
+
+Klyvren suits these jobs, within the limits in [docs/LIMITS.md](docs/LIMITS.md):
+
+- Encrypting a file, a backup or a configuration secret at rest, with a key file or a passphrase.
+- Protecting a value an application stores (a token, a database field, a message queued for later), with the `context` naming its purpose.
+- Deriving several separate keys from one key.
+- Hashing data, and signing and verifying a file or message, such as a release.
+
+It is not made for these jobs: encrypting data larger than 4 GiB or data that does not fit in memory, sending data between two parties who share no secret (there is no key exchange), changing a file in place, protecting a machine that an attacker controls, or anything that needs a key kept in a hardware token or a key management service. [docs/ROADMAP.md](docs/ROADMAP.md) lists what 1.0.0 will and will not contain.
+
+## If a key or passphrase is lost
+
+Nothing can recover it. A sealed blob opens only with the exact key or passphrase and context it was sealed with. Klyvren keeps no copy, has no reset and no back door, and the author cannot help. Keep a backup of every key file in a place separate from the data it protects, and write the context down if it is not obvious. Passphrases are never stored anywhere.
+
 ## What it uses
 
 Every algorithm is an existing, widely reviewed one, used as published. There is one choice per job, and nothing is negotiated.
@@ -88,14 +105,14 @@ You do not have to trust the authors.
 
 - `klyvren self-test` (or `klyvren.self_test()` in Python) checks your build against published test vectors, and prints the vector file's SHA-256.
 - `python tools/verify_vectors.py` re-checks the same vectors with different software (libsodium and Python's standard library), sharing no code with Klyvren.
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) shows the parts and the data flow as diagrams. [docs/FORMAT.md](docs/FORMAT.md) gives the exact bytes and algorithms. [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) says what is claimed and what is not. [docs/VERIFY.md](docs/VERIFY.md) walks through all of it. [docs/LIMITS.md](docs/LIMITS.md) lists every limit and default, [docs/KEY_LIFECYCLE.md](docs/KEY_LIFECYCLE.md) follows keys from creation to destruction, and [docs/REVIEW_GUIDE.md](docs/REVIEW_GUIDE.md) is the starting point for a reviewer.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) shows the parts and the data flow as diagrams. [docs/FORMAT.md](docs/FORMAT.md) gives the exact bytes and algorithms. [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) says what is claimed and what is not. [docs/VERIFY.md](docs/VERIFY.md) walks through all of it. [docs/LIMITS.md](docs/LIMITS.md) lists every limit and default, [docs/KEY_LIFECYCLE.md](docs/KEY_LIFECYCLE.md) follows keys from creation to destruction, and [docs/REVIEW_GUIDE.md](docs/REVIEW_GUIDE.md) is the starting point for a reviewer. [docs/API.md](docs/API.md) shows the same operations in Rust, Python and the command line, with the defaults and exit codes. [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) and [docs/STABILITY.md](docs/STABILITY.md) say what keeps working across versions, and [docs/ROADMAP.md](docs/ROADMAP.md) says what 1.0.0 will contain.
 
 ## Why it is hard to misuse
 
 - **No nonce argument.** Every seal draws a fresh random nonce. You cannot pass one in.
 - **The header is authenticated.** A blob cannot be downgraded to another mode or algorithm set.
 - **One error.** A wrong key, a wrong context and tampered data all give the same message and exit code, so failures reveal nothing.
-- **Weak or absurd settings are refused.** A tampered passphrase header cannot lower the password-hashing cost, and a blob cannot make you spend more than 256 MiB of memory, 10 iterations or 4 lanes unless you raise the limit yourself (`--max-memory-mib`, `--max-iterations` and `--max-lanes` on the command line, `max_memory_mib`, `max_iterations` and `max_lanes` in Python, `OpenPolicy` in Rust). When sealing with a passphrase, `--memory-mib`, `--iterations` and `--lanes` (Python: `memory_kib`, `iterations`, `lanes`) set the cost.
+- **Weak or absurd settings are refused.** A tampered passphrase header cannot lower the password-hashing cost, and a blob cannot make you spend more than 256 MiB of memory, 10 iterations or 4 lanes unless you raise the limit yourself (`--max-memory-mib`, `--max-iterations` and `--max-lanes` on the command line, `max_memory_mib`, `max_iterations` and `max_lanes` in Python, `OpenPolicy` in Rust). When sealing with a passphrase, `--memory-mib`, `--iterations` and `--lanes` (Python: `memory_mib`, `iterations`, `lanes`) set the cost.
 - **Typed passphrases match everywhere.** The command-line tool and the Python package normalise text passphrases to Unicode NFKC, so the same passphrase typed on another system still opens the file. The Rust library uses the bytes exactly as given.
 - **Files are written safely.** The command-line tool never overwrites a file, writes each file completely or not at all, and makes decrypted output readable only by its owner.
 - **Keys stay quiet.** Keys are wiped when dropped and never printed or logged. Rust's `Debug` shows `Key(..)`.
@@ -167,7 +184,7 @@ crates/
     src/files/        reading and writing files, key files, passphrase input
   klyvren-python/   Python package (PyO3 + maturin)
     src/functions/    the Python functions: sealing, signing, hashing
-docs/               ARCHITECTURE.md, FORMAT.md, THREAT_MODEL.md, LIMITS.md, KEY_LIFECYCLE.md, REVIEW_GUIDE.md, VERIFY.md, PUBLISHING.md
+docs/               ARCHITECTURE.md, API.md, FORMAT.md, THREAT_MODEL.md, LIMITS.md, KEY_LIFECYCLE.md, COMPATIBILITY.md, STABILITY.md, ROADMAP.md, REVIEW_GUIDE.md, VERIFY.md, PUBLISHING.md
 tools/              independent reference implementation and vector scripts
 scripts/check.sh    run every CI check locally
 ```
