@@ -19,7 +19,7 @@ use crate::constants::{
     OPEN_DEFAULT_MAX_MEMORY_KIB,
 };
 use crate::error::Error;
-use crate::random::generate_random_array;
+use crate::random::{FillStep, fill_with_random_bytes, generate_random_array_from};
 
 /// How expensive passphrase hashing is. Higher numbers make guessing harder
 /// and sealing and opening slower.
@@ -118,14 +118,26 @@ pub fn seal_with_passphrase_and_cost(
     context: &[u8],
     cost: PassphraseCost,
 ) -> Result<Vec<u8>, Error> {
+    seal_with_passphrase_and_cost_from(passphrase, plaintext, context, cost, fill_with_random_bytes)
+}
+
+/// Seal with the salt and nonce drawn through `fill_step`, so a test can prove
+/// that a failing generator stops sealing.
+pub(crate) fn seal_with_passphrase_and_cost_from(
+    passphrase: &[u8],
+    plaintext: &[u8],
+    context: &[u8],
+    cost: PassphraseCost,
+    fill_step: FillStep,
+) -> Result<Vec<u8>, Error> {
     let params = PasswordParams::new(
         cost.memory_kib,
         cost.iterations,
         cost.lanes,
-        generate_random_array::<PASSWORD_SALT_SIZE_BYTES>()?,
+        generate_random_array_from::<PASSWORD_SALT_SIZE_BYTES>(fill_step)?,
     )
     .map_err(|_| Error::InvalidArgument)?;
-    let nonce = generate_random_array::<NONCE_SIZE_BYTES>()?;
+    let nonce = generate_random_array_from::<NONCE_SIZE_BYTES>(fill_step)?;
     seal_with_params_and_nonce(passphrase, plaintext, context, params, &nonce)
 }
 
@@ -217,6 +229,24 @@ fn derive_key_from_passphrase(
 mod tests {
     use super::*;
     use klyvren_format::constants::{ARGON2_MAX_MEMORY_KIB, ARGON2_MIN_MEMORY_KIB};
+
+    fn failing_fill_step(_buffer: &mut [u8]) -> Result<(), Error> {
+        Err(Error::OperationFailed)
+    }
+
+    #[test]
+    fn passphrase_sealing_fails_if_the_random_source_fails() {
+        assert_eq!(
+            seal_with_passphrase_and_cost_from(
+                b"passphrase",
+                b"secret",
+                b"context",
+                PassphraseCost::default(),
+                failing_fill_step,
+            ),
+            Err(Error::OperationFailed)
+        );
+    }
 
     /// Cheapest allowed settings, so the tests run fast.
     const CHEAP: PassphraseCost = PassphraseCost {

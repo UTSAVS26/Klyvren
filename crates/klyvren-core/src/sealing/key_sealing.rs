@@ -7,7 +7,7 @@ use klyvren_format::{Header, parse_blob};
 use super::blob_sealing::{open_parsed_blob, seal_into_blob};
 use crate::error::Error;
 use crate::keys::Key;
-use crate::random::generate_random_array;
+use crate::random::{FillStep, fill_with_random_bytes, generate_random_array_from};
 
 /// Encrypt and authenticate `plaintext` with `key`.
 ///
@@ -30,7 +30,18 @@ use crate::random::generate_random_array;
 /// assert!(open_with_key(&key, &blob, b"other").is_err());
 /// ```
 pub fn seal_with_key(key: &Key, plaintext: &[u8], context: &[u8]) -> Result<Vec<u8>, Error> {
-    let nonce = generate_random_array::<NONCE_SIZE_BYTES>()?;
+    seal_with_key_from(key, plaintext, context, fill_with_random_bytes)
+}
+
+/// Seal with a nonce drawn through `fill_step`, so a test can prove that a
+/// failing generator stops sealing.
+pub(crate) fn seal_with_key_from(
+    key: &Key,
+    plaintext: &[u8],
+    context: &[u8],
+    fill_step: FillStep,
+) -> Result<Vec<u8>, Error> {
+    let nonce = generate_random_array_from::<NONCE_SIZE_BYTES>(fill_step)?;
     seal_into_blob(&Header::Key, key.as_bytes(), &nonce, plaintext, context)
 }
 
@@ -65,6 +76,30 @@ mod tests {
 
     fn key() -> Key {
         Key::from_bytes([1; 32])
+    }
+
+    fn failing_fill_step(_buffer: &mut [u8]) -> Result<(), Error> {
+        Err(Error::OperationFailed)
+    }
+
+    #[test]
+    fn sealing_fails_if_the_random_source_fails() {
+        assert_eq!(
+            seal_with_key_from(&key(), b"secret", b"context", failing_fill_step),
+            Err(Error::OperationFailed)
+        );
+    }
+
+    #[test]
+    fn ten_thousand_seals_never_repeat_a_nonce() {
+        use klyvren_format::parse_blob;
+        use std::collections::HashSet;
+        let mut seen_nonces = HashSet::new();
+        for _ in 0..10_000 {
+            let blob = seal_with_key(&key(), b"same plaintext", b"same context").unwrap();
+            let parsed = parse_blob(&blob).unwrap();
+            assert!(seen_nonces.insert(parsed.nonce), "a nonce was used twice");
+        }
     }
 
     #[test]

@@ -7,7 +7,7 @@ use zeroize::Zeroize;
 
 use crate::constants::KEY_SIZE_BYTES;
 use crate::error::Error;
-use crate::random::generate_random_array;
+use crate::random::{FillStep, generate_random_array_from};
 
 /// A 256-bit secret key used to seal and open data.
 ///
@@ -29,7 +29,13 @@ impl Key {
     /// assert_eq!(key.as_bytes().len(), 32);
     /// ```
     pub fn generate() -> Result<Self, Error> {
-        Ok(Self(generate_random_array()?))
+        Self::generate_with(crate::random::fill_with_random_bytes)
+    }
+
+    /// Create a new random key through `fill_step`, so a test can prove that a
+    /// failing generator stops key creation.
+    pub(crate) fn generate_with(fill_step: FillStep) -> Result<Self, Error> {
+        Ok(Self(generate_random_array_from(fill_step)?))
     }
 
     /// Wrap existing key bytes, for example a key loaded from a file.
@@ -63,6 +69,18 @@ impl fmt::Debug for Key {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn failing_fill_step(_buffer: &mut [u8]) -> Result<(), Error> {
+        Err(Error::OperationFailed)
+    }
+
+    #[test]
+    fn key_is_not_made_if_the_random_source_fails() {
+        assert!(matches!(
+            Key::generate_with(failing_fill_step),
+            Err(Error::OperationFailed)
+        ));
+    }
 
     #[test]
     fn debug_output_hides_the_secret() {
