@@ -9,8 +9,8 @@ Klyvren offers one set of operations in three places. This page shows each opera
 | Make a key | `Key::generate()` | `generate_key()` | `generate-key --output FILE` |
 | Seal with a key | `seal_with_key(&key, plaintext, context)` | `seal_with_key(key, plaintext, context=None)` | `seal --key-file FILE` |
 | Open with a key | `open_with_key(&key, blob, context)` | `open_with_key(key, blob, context=None)` | `open --key-file FILE` |
-| Seal with a passphrase | `seal_with_passphrase(...)`, or `seal_with_passphrase_and_cost(..., cost)` | `seal_with_passphrase(passphrase, plaintext, context=None, memory_mib=None, iterations=None, lanes=None)` | `seal --passphrase [--memory-mib N] [--iterations N] [--lanes N]` |
-| Open with a passphrase | `open_with_passphrase(...)`, or `open_with_passphrase_and_policy(..., policy)` | `open_with_passphrase(passphrase, blob, context=None, max_memory_mib=None, max_iterations=None, max_lanes=None)` | `open --passphrase [--max-memory-mib N] [--max-iterations N] [--max-lanes N]` |
+| Seal with a passphrase | `seal_with_passphrase(...)`, or `seal_with_passphrase_and_cost(..., cost)` | `seal_with_passphrase(passphrase, plaintext, context=None, memory_mib=None, iterations=None, lanes=None)` | `seal --passphrase [--passphrase-file FILE] [--memory-mib N] [--iterations N] [--lanes N]` |
+| Open with a passphrase | `open_with_passphrase(...)`, or `open_with_passphrase_and_policy(..., policy)` | `open_with_passphrase(passphrase, blob, context=None, max_memory_mib=None, max_iterations=None, max_lanes=None)` | `open --passphrase [--passphrase-file FILE] [--max-memory-mib N] [--max-iterations N] [--max-lanes N]` |
 | Hash | `sha256(data)`, `sha256_reader(reader)` | `sha256(data)` | `hash` |
 | Derive a key | `derive_key(&parent, label)` | `derive_key(key, label)` | `derive-key --key-file FILE --label TEXT --output FILE` |
 | Make a signing key | `SigningKey::generate()` | `generate_signing_key()` | `generate-signing-key --secret-output FILE --public-output FILE` |
@@ -26,6 +26,10 @@ Notes on the table:
 - The order of arguments differs by language. Rust puts `context` before the data, as in `sign(key, context, message)`; Python puts `context` last and optional. This follows each language's habit and is fixed from 1.0.
 - The command line reads the data from `--input` (standard input when it is missing or `-`) and writes to `--output` (standard output when it is missing or `-`).
 - Python `memory_mib` and `max_memory_mib` count mebibytes, like the command line. Rust counts kibibytes (`PassphraseCost::memory_kib`, `OpenPolicy::max_memory_kib`), because that is the unit stored in the blob.
+
+`--passphrase-file FILE` reads the passphrase from a file instead of asking on the terminal, for use where there is no terminal (a script, a scheduled job). The file is limited to 4096 bytes, and one trailing line break is removed, and the text is normalised like a typed passphrase (Unicode NFKC). Keep such a file readable only by its owner.
+
+In Python every failure is an exception: `klyvren.KlyvrenError` for a failed operation (wrong key or passphrase, wrong context, changed data, bad signature) and `ValueError` or `TypeError` for a misused argument. [ERRORS.md](ERRORS.md) says what to do with each.
 
 ## 2. Defaults
 

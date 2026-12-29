@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+- **Releases carry one provenance file**, `klyvren-VERSION.intoto.jsonl`, with the signed build attestation of every file of the release. `gh attestation verify FILE --bundle klyvren-VERSION.intoto.jsonl --repo UTSAVS26/Klyvren` checks a file against it without asking GitHub for the attestation, and `scripts/verify_release.sh` does this for every file. It is first made with the next release; 0.1.0-alpha.3 has none.
+- `docs/API.md` now documents `--passphrase-file` (for `seal` and `open`) and Python's `KlyvrenError`; a check of every command and option against the documents found nothing else missing.
+- New: `docs/DEVELOPMENT.md` (build, test and repository layout, moved out of the README).
+
 ## [0.1.0-alpha.3] - 2026-12-29
 
 Security and correctness fixes, cryptographic assurance (adversarial tests, fuzzing, written reviews), a settled API and command line, production-grade tests, documentation with runnable examples, and a safer release process. The issues are in the 0.1.0-alpha.3 milestone on GitHub. The file format is unchanged.
