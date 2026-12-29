@@ -49,6 +49,11 @@ Work toward alpha.3. Tracked in the 0.1.0-alpha.3 milestone on GitHub; this part
 - **The source package is installed and tested.** The `sdist` job now also installs the source package into a clean virtual environment and runs the Python tests from outside the source tree.
 - **`scripts/verify_release.sh VERSION`** installs a published release from crates.io and PyPI in clean temporary folders, runs `self-test`, compares the vectors hash with the published file, checks the build attestation of every release program and that the software bills of materials are valid, and runs the program for the current system. It was run against 0.1.0-alpha.2 and passes.
 
+### Documentation, quick start and examples (issue #12)
+- New documents: `docs/INSTALL.md` (all three forms, checks and fixes), `docs/QUICKSTART.md` (ten minutes), `docs/ERRORS.md` (what each error and exit code means and what a program should do) and `docs/MIGRATION.md` (alpha.1 to alpha.2 to alpha.3).
+- **Runnable examples**, each run in continuous integration (and by `scripts/check.sh`) with `scripts/run_examples.sh`: Rust (`crates/klyvren/examples/`), Python (`examples/python/`) and the command line (`examples/command_line/`). Every example makes a new file with random contents and a random length each time it runs, and tests that; give it a file name to test your own file instead.
+- Every public Rust item is documented (`missing_docs` is denied in all library crates), and a Python test now fails if any public name has no documentation.
+
 ## [0.1.0-alpha.2] - 2026-12-23
 
 A security-hardening release that follows an outside review of alpha.1. alpha.1 is yanked with this release, so new installs get the fixes. The file format is unchanged: blobs sealed by alpha.1 still open (see the passphrase note below).

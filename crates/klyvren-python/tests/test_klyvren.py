@@ -171,3 +171,12 @@ def test_other_threads_run_while_argon2_works():
     # If the interpreter lock were held for the whole call, the ticker could
     # not have run more than a couple of times.
     assert len(ticks) > 5
+
+
+def test_every_public_name_is_documented():
+    assert (klyvren.__doc__ or "").strip()
+    for name in klyvren.__all__:
+        documented = getattr(klyvren, name)
+        assert (documented.__doc__ or "").strip(), f"klyvren.{name} has no documentation"
+    for method in ("generate", "from_bytes"):
+        assert (getattr(klyvren.Key, method).__doc__ or "").strip(), f"Key.{method} has no documentation"

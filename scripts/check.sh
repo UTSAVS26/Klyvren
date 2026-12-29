@@ -96,6 +96,21 @@ else
   skipped+=("interoperability")
 fi
 
+examples_check() {
+  local virtual_environment=".venv-check"
+  if [ -d "$virtual_environment/Scripts" ]; then source "$virtual_environment/Scripts/activate"; else source "$virtual_environment/bin/activate"; fi
+  local command_line_tool="target/release/klyvren"
+  [ -f "$command_line_tool.exe" ] && command_line_tool="$command_line_tool.exe"
+  bash scripts/run_examples.sh "$command_line_tool"
+}
+if [ -d ".venv-check" ] && [[ " ${failed[*]-} " != *" python "* ]] && [[ " ${failed[*]-} " != *" interoperability "* ]]; then
+  run "examples" examples_check
+else
+  echo; echo "=== examples ==="
+  echo "SKIP  needs the python and interoperability steps (they install the package and build the program)"
+  skipped+=("examples")
+fi
+
 echo
 echo "================ summary ================"
 [ ${#skipped[@]} -gt 0 ] && echo "skipped: ${skipped[*]}"
