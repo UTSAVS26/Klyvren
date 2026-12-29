@@ -24,10 +24,10 @@ jobs:
   analysis:
     name: scorecard
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Kept the same as the template of the Scorecard project: scorecard.dev
+    # checks a workflow before it takes a published result, so extra job
+    # settings (such as a timeout) are left out.
     permissions:
-      contents: read # check out the code
-      actions: read # read the workflow runs
       security-events: write # upload the results to code scanning
       id-token: write # publish the result to scorecard.dev
     steps:
@@ -39,6 +39,9 @@ jobs:
           results_file: results.sarif
           results_format: sarif
           publish_results: true
+          # Fail the run if scorecard.dev does not take the result, so a failed
+          # publish is seen instead of leaving the README badge empty.
+          fail_on_publish_error: true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: scorecard-results
