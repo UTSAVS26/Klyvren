@@ -21,11 +21,10 @@ const PASSPHRASE: &[u8] = b"correct horse battery staple";
 const CONTEXT: &[u8] = b"adversarial tests";
 
 /// The cheapest settings the format accepts, to keep the tests fast.
-const CHEAPEST_COST: PassphraseCost = PassphraseCost {
-    memory_kib: ARGON2_MIN_MEMORY_KIB,
-    iterations: 2,
-    lanes: 1,
-};
+const CHEAPEST_COST: PassphraseCost = PassphraseCost::new()
+    .with_memory_kib(ARGON2_MIN_MEMORY_KIB)
+    .with_iterations(2)
+    .with_lanes(1);
 
 fn test_key() -> Key {
     Key::from_bytes([9; 32])
@@ -79,16 +78,10 @@ fn blob_over_the_open_limit_fails_like_a_wrong_passphrase() {
         PASSPHRASE,
         b"data",
         CONTEXT,
-        PassphraseCost {
-            iterations: 4,
-            ..CHEAPEST_COST
-        },
+        CHEAPEST_COST.with_iterations(4),
     )
     .unwrap();
-    let strict_policy = OpenPolicy {
-        max_iterations: 3,
-        ..OpenPolicy::default()
-    };
+    let strict_policy = OpenPolicy::new().with_max_iterations(3);
     let refused_by_policy =
         open_with_passphrase_and_policy(PASSPHRASE, &blob, CONTEXT, strict_policy).unwrap_err();
     let wrong_passphrase = open_with_passphrase(b"wrong passphrase", &blob, CONTEXT).unwrap_err();
@@ -104,47 +97,30 @@ fn each_open_limit_is_enforced() {
         PASSPHRASE,
         b"data",
         CONTEXT,
-        PassphraseCost {
-            memory_kib: ARGON2_MIN_MEMORY_KIB,
-            iterations: 3,
-            lanes: 2,
-        },
+        CHEAPEST_COST.with_iterations(3).with_lanes(2),
     )
     .unwrap();
     let default_policy = OpenPolicy::default();
     for strict_policy in [
-        OpenPolicy {
-            max_memory_kib: ARGON2_MIN_MEMORY_KIB - 1,
-            ..default_policy
-        },
-        OpenPolicy {
-            max_iterations: 2,
-            ..default_policy
-        },
-        OpenPolicy {
-            max_lanes: 1,
-            ..default_policy
-        },
+        default_policy.with_max_memory_kib(ARGON2_MIN_MEMORY_KIB - 1),
+        default_policy.with_max_iterations(2),
+        default_policy.with_max_lanes(1),
     ] {
         assert_eq!(
             open_with_passphrase_and_policy(PASSPHRASE, &blob, CONTEXT, strict_policy),
             Err(Error::OperationFailed)
         );
     }
-    let exact_policy = OpenPolicy {
-        max_memory_kib: ARGON2_MIN_MEMORY_KIB,
-        max_iterations: 3,
-        max_lanes: 2,
-    };
+    let exact_policy = OpenPolicy::new()
+        .with_max_memory_kib(ARGON2_MIN_MEMORY_KIB)
+        .with_max_iterations(3)
+        .with_max_lanes(2);
     assert!(open_with_passphrase_and_policy(PASSPHRASE, &blob, CONTEXT, exact_policy).is_ok());
 }
 
 #[test]
 fn sealing_with_settings_not_allowed_is_refused() {
-    let memory_less_than_allowed = PassphraseCost {
-        memory_kib: ARGON2_MIN_MEMORY_KIB - 1,
-        ..CHEAPEST_COST
-    };
+    let memory_less_than_allowed = CHEAPEST_COST.with_memory_kib(ARGON2_MIN_MEMORY_KIB - 1);
     assert_eq!(
         seal_with_passphrase_and_cost(PASSPHRASE, b"data", CONTEXT, memory_less_than_allowed),
         Err(Error::InvalidArgument)

@@ -17,6 +17,7 @@ create_exception!(
 pub(crate) fn to_py_error(error: core::Error) -> PyErr {
     match error {
         core::Error::InvalidArgument => PyValueError::new_err(error.to_string()),
-        core::Error::OperationFailed => KlyvrenError::new_err(error.to_string()),
+        // Any other kind, including one added later, is reported without a reason.
+        _ => KlyvrenError::new_err(error.to_string()),
     }
 }

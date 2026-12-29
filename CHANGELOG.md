@@ -35,6 +35,13 @@ Work toward alpha.3. Tracked in the 0.1.0-alpha.3 milestone on GitHub; this part
 - The threat model now lists two things it does not claim: key commitment, and the timing of refusals. Each claim's "Checked by" entry names real tests.
 - `SECURITY.md` states which versions are supported and a disclosure timeline of at most 90 days.
 
+### API, command line and compatibility promises (issue #10)
+- **Settings can be extended without breaking code.** `Error`, `PassphraseCost` and `OpenPolicy` are `#[non_exhaustive]`. Build settings with `PassphraseCost::new()` and `OpenPolicy::new()` plus the `with_` methods (`with_memory_kib`, `with_iterations`, `with_lanes`, `with_max_memory_kib`, `with_max_iterations`, `with_max_lanes`); a struct literal no longer compiles outside the crate, and a `match` on `Error` needs a catch-all arm. The fields can still be read.
+- **Python `seal_with_passphrase` takes `memory_mib` instead of `memory_kib`**, in mebibytes like the command-line `--memory-mib` and Python's own `max_memory_mib`. Code that passed `memory_kib` must pass `memory_mib` (a value in kibibytes divided by 1024).
+- A test shows that a failed `open` prints neither the passphrase nor the data.
+- New documents: `docs/API.md` (the same operations in Rust, Python and the command line, defaults, exit codes, what is printed on failure), `docs/COMPATIBILITY.md`, `docs/STABILITY.md` (what is promised from 1.0.0 and how something is retired) and `docs/ROADMAP.md` (what 1.0.0 contains and does not, with the release gates).
+- The README says what Klyvren is for and what it is not for, and what happens when a key or passphrase is lost; the threat model lists a lost key as a non-goal.
+
 ## [0.1.0-alpha.2] - 2026-12-23
 
 A security-hardening release that follows an outside review of alpha.1. alpha.1 is yanked with this release, so new installs get the fixes. The file format is unchanged: blobs sealed by alpha.1 still open (see the passphrase note below).

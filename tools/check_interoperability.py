@@ -196,7 +196,7 @@ def check_passphrase_mode(checker, work):
                 "--lanes", str(CUSTOM_LANES),
             ],  # fmt: skip
             {
-                "memory_kib": CUSTOM_MEMORY_KIB,
+                "memory_mib": CUSTOM_MEMORY_KIB // KIB_PER_MIB,
                 "iterations": CUSTOM_ITERATIONS,
                 "lanes": CUSTOM_LANES,
             },
