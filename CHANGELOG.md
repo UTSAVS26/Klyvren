@@ -2,9 +2,11 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Pre-release versions may change without notice.
 
-## [Unreleased] - 0.1.0-alpha.3
+## [Unreleased]
 
-Work toward alpha.3. Tracked in the 0.1.0-alpha.3 milestone on GitHub; this part covers the security and correctness fixes (issue #8). The file format is unchanged.
+## [0.1.0-alpha.3] - 2026-12-29
+
+Security and correctness fixes, cryptographic assurance (adversarial tests, fuzzing, written reviews), a settled API and command line, production-grade tests, documentation with runnable examples, and a safer release process. The issues are in the 0.1.0-alpha.3 milestone on GitHub. The file format is unchanged.
 
 ### Security
 - **Python returns plaintext more carefully.** `open_with_key` and `open_with_passphrase` wipe the Rust copy of the decrypted data once it has been copied into the Python `bytes` object. Python `bytes` themselves cannot be wiped; the documentation says so.
