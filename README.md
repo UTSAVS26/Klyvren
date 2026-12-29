@@ -9,7 +9,7 @@ Seal data with a key or a passphrase, hash, derive keys, sign and verify, with o
 ## Contents
 
 - [Install](#install)
-- [Use it](#use-it)
+- [What you can do](#what-you-can-do)
 - [What it is for](#what-it-is-for)
 - [If a key or passphrase is lost](#if-a-key-or-passphrase-is-lost)
 - [What it uses](#what-it-uses)
@@ -25,49 +25,91 @@ Seal data with a key or a passphrase, hash, derive keys, sign and verify, with o
 
 | For | Command |
 |---|---|
-| Rust | `cargo add klyvren` |
+| Command line | `cargo install klyvren-cli --version 0.1.0-alpha.2` (installs the `klyvren` program; the version is needed while only pre-releases exist). Prebuilt programs for Linux, macOS and Windows are on the [releases page](https://github.com/UTSAVS26/Klyvren/releases). |
 | Python (3.9+) | `pip install klyvren` |
-| Command line | `cargo install klyvren-cli --version 0.1.0-alpha.2` (installs the `klyvren` program; the version is needed while only pre-releases exist) |
+| Rust | `cargo add klyvren` |
 
-## Use it
+Then run `klyvren self-test`. [docs/INSTALL.md](docs/INSTALL.md) has the details, checks and fixes for common problems.
 
-**Rust**
+## What you can do
+
+Four jobs cover most uses. Each is shown on the command line, in Python and in Rust, and [docs/QUICKSTART.md](docs/QUICKSTART.md) walks through all of them in ten minutes. Complete programs that run on every change are in [examples/](examples/) and [crates/klyvren/examples/](crates/klyvren/examples/).
+
+The `context` is text you choose that ties a locked file (or a signature) to its purpose. It is checked but not stored, so a file locked for one purpose does not open under another. Existing files are never overwritten.
+
+### Encrypt a file
+
+```
+klyvren generate-key --output my.key
+klyvren seal --key-file my.key --input notes.txt --output notes.sealed --context notes
+klyvren open --key-file my.key --input notes.sealed --output notes.restored --context notes
+```
+
+```python
+import klyvren
+
+key = klyvren.generate_key()   # keep it safe; anyone with it can open the file
+sealed = klyvren.seal_with_key(key, b"attack at dawn", b"orders/1")
+assert klyvren.open_with_key(key, sealed, b"orders/1") == b"attack at dawn"
+```
 
 ```rust
 use klyvren::{Key, open_with_key, seal_with_key};
 
 let key = Key::generate()?;
-let blob = seal_with_key(&key, b"attack at dawn", b"orders/1")?;
-let plain = open_with_key(&key, &blob, b"orders/1")?;
-assert_eq!(plain, b"attack at dawn");
+let sealed = seal_with_key(&key, b"attack at dawn", b"orders/1")?;
+assert_eq!(open_with_key(&key, &sealed, b"orders/1")?, b"attack at dawn");
 ```
 
-**Python**
+### Use a passphrase instead of a key file
+
+```
+klyvren seal --passphrase --input notes.txt --output notes.sealed   # asks for a passphrase twice
+klyvren open --passphrase --input notes.sealed
+```
 
 ```python
-import klyvren
-
-key = klyvren.Key.generate()   # kept in Rust memory; prints as Key(..)
-blob = klyvren.seal_with_key(key, b"attack at dawn", b"orders/1")
-assert klyvren.open_with_key(key, blob, b"orders/1") == b"attack at dawn"
+sealed = klyvren.seal_with_passphrase("a long passphrase", b"data", b"notes")
+data = klyvren.open_with_passphrase("a long passphrase", sealed, b"notes")
 ```
 
-**Command line**
-
-```
-klyvren generate-key --output my.key
-klyvren seal --key-file my.key --input notes.txt --output notes.sealed --context notes
-klyvren open --key-file my.key --input notes.sealed --context notes
-klyvren seal --passphrase --input notes.txt --output notes.sealed   # asks for a passphrase
-klyvren hash --input notes.txt
-klyvren generate-signing-key --secret-output sk.key --public-output vk.key
-klyvren sign --signing-key-file sk.key --input release.tar.gz --output release.sig
-klyvren verify --verifying-key-file vk.key --signature-file release.sig --input release.tar.gz
-klyvren inspect --input notes.sealed      # shows the public header only
-klyvren self-test
+```rust
+let sealed = klyvren::seal_with_passphrase(b"a long passphrase", b"data", b"notes")?;
+let data = klyvren::open_with_passphrase(b"a long passphrase", &sealed, b"notes")?;
 ```
 
-The `context` is text you choose that ties a blob (or signature) to its purpose. It is checked but not stored, so a blob sealed for one purpose does not open under another. Existing files are never overwritten.
+### Sign a file
+
+```
+klyvren generate-signing-key --secret-output secret.key --public-output public.key
+klyvren sign --signing-key-file secret.key --input release.tar.gz --output release.sig --context release
+```
+
+```python
+signing_key, public_key = klyvren.generate_signing_key()
+signature = klyvren.sign(signing_key, b"the file", b"release")
+```
+
+```rust
+let signing_key = klyvren::SigningKey::generate()?;
+let signature = klyvren::sign(&signing_key, b"release", b"the file")?;
+```
+
+### Verify a signature
+
+```
+klyvren verify --verifying-key-file public.key --signature-file release.sig --input release.tar.gz --context release
+```
+
+```python
+klyvren.verify(public_key, b"the file", signature, b"release")   # raises KlyvrenError if invalid
+```
+
+```rust
+klyvren::verify(&signing_key.verifying_key(), b"release", b"the file", &signature)?;
+```
+
+Also: `klyvren hash` (SHA-256), `klyvren derive-key` (separate keys from one key), `klyvren inspect` (show a locked file's public header) and `klyvren self-test`. When something fails, [docs/ERRORS.md](docs/ERRORS.md) says what each error means and what to do. [docs/API.md](docs/API.md) lists every operation in all three forms with its defaults.
 
 ## What it is for
 
@@ -105,7 +147,7 @@ You do not have to trust the authors.
 
 - `klyvren self-test` (or `klyvren.self_test()` in Python) checks your build against published test vectors, and prints the vector file's SHA-256.
 - `python tools/verify_vectors.py` re-checks the same vectors with different software (libsodium and Python's standard library), sharing no code with Klyvren.
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) shows the parts and the data flow as diagrams. [docs/FORMAT.md](docs/FORMAT.md) gives the exact bytes and algorithms. [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) says what is claimed and what is not. [docs/VERIFY.md](docs/VERIFY.md) walks through all of it. [docs/LIMITS.md](docs/LIMITS.md) lists every limit and default, [docs/KEY_LIFECYCLE.md](docs/KEY_LIFECYCLE.md) follows keys from creation to destruction, and [docs/REVIEW_GUIDE.md](docs/REVIEW_GUIDE.md) is the starting point for a reviewer. [docs/API.md](docs/API.md) shows the same operations in Rust, Python and the command line, with the defaults and exit codes. [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) and [docs/STABILITY.md](docs/STABILITY.md) say what keeps working across versions, and [docs/ROADMAP.md](docs/ROADMAP.md) says what 1.0.0 will contain.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) shows the parts and the data flow as diagrams. [docs/FORMAT.md](docs/FORMAT.md) gives the exact bytes and algorithms. [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) says what is claimed and what is not. [docs/VERIFY.md](docs/VERIFY.md) walks through all of it. [docs/LIMITS.md](docs/LIMITS.md) lists every limit and default, [docs/KEY_LIFECYCLE.md](docs/KEY_LIFECYCLE.md) follows keys from creation to destruction, and [docs/REVIEW_GUIDE.md](docs/REVIEW_GUIDE.md) is the starting point for a reviewer. [docs/API.md](docs/API.md) shows the same operations in Rust, Python and the command line, with the defaults and exit codes. [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md), [docs/STABILITY.md](docs/STABILITY.md) and [docs/MIGRATION.md](docs/MIGRATION.md) say what keeps working across versions and what to change between pre-releases, and [docs/ROADMAP.md](docs/ROADMAP.md) says what 1.0.0 will contain.
 
 ## Why it is hard to misuse
 
@@ -152,6 +194,8 @@ scripts/check.sh
 | package | the crates can be published |
 | vectors | the test vectors match the independent Python reference |
 | python | the Python package builds and its tests pass |
+| interoperability | the command line and Python read each other's files |
+| examples | every example in `examples/` and `crates/klyvren/examples/` runs and passes its own checks |
 
 The script skips `msrv`, `deny`, `audit`, `vectors` or `python` and prints the install command if the tool is missing. CI also runs the Python tests on Python 3.9 to 3.13. For the Python checks, install `pynacl`, `maturin` and `pytest` with pip. For the Rust ones:
 
@@ -192,7 +236,8 @@ crates/
     src/files/        reading and writing files, key files, passphrase input
   klyvren-python/   Python package (PyO3 + maturin)
     src/functions/    the Python functions: sealing, signing, hashing
-docs/               ARCHITECTURE.md, API.md, FORMAT.md, THREAT_MODEL.md, LIMITS.md, KEY_LIFECYCLE.md, COMPATIBILITY.md, STABILITY.md, ROADMAP.md, PERFORMANCE.md, REVIEW_GUIDE.md, VERIFY.md, PUBLISHING.md
+docs/               INSTALL.md, QUICKSTART.md, ERRORS.md, MIGRATION.md, ARCHITECTURE.md, API.md, FORMAT.md, THREAT_MODEL.md, LIMITS.md, KEY_LIFECYCLE.md, COMPATIBILITY.md, STABILITY.md, ROADMAP.md, PERFORMANCE.md, REVIEW_GUIDE.md, VERIFY.md, PUBLISHING.md
+examples/           runnable Python and command-line examples (Rust ones are in crates/klyvren/examples)
 tools/              independent reference implementation and vector scripts
 scripts/check.sh    run every CI check locally
 ```

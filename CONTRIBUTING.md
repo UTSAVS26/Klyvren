@@ -23,7 +23,7 @@ cargo deny check
 
 ## Commits
 
-Use a short imperative subject, for example `fix: reject empty context`. Signed commits are required on `main`.
+Use a short imperative subject, for example `fix: reject empty context`. Signed commits are required on `main` for everyone except repository admins.
 
 ## Licence
 
