@@ -30,14 +30,14 @@ Each release is made only when every box in its issue is ticked, the milestone h
 
 - [x] Security and correctness fixes (issue 8)
 - [x] Cryptographic assurance: specification check, key and nonce review, fuzzing (issue 9)
-- [ ] The API, command line and compatibility promises are written (issue 10)
-- [ ] Production-grade testing (issue 11)
-- [ ] Documentation, quick start and examples (issue 12)
-- [ ] Supply-chain security, release automation and scan workflows (issue 13)
+- [x] The API, command line and compatibility promises are written (issue 10)
+- [x] Production-grade testing (issue 11)
+- [x] Documentation, quick start and examples (issue 12)
+- [x] Supply-chain security, release automation and scan workflows (issue 13)
 
 ### 0.1.0-beta.1
 
-- [ ] Every issue in the alpha.3 milestone is closed and alpha.3 is published and verified
+- [x] Every issue in the alpha.3 milestone is closed and alpha.3 is published and verified
 - [ ] Public API and file format are settled and the documentation is complete
 - [ ] Outside Rust and Python developers have tried real integrations and their feedback is fixed
 - [ ] All critical and high defects are resolved
