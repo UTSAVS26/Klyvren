@@ -152,6 +152,10 @@ if gh release download "v$version" --repo "$REPOSITORY" --dir "$release_folder" 
   sbom_ok=0
   for release_file in "$release_folder"/*; do
     case "$release_file" in
+      *.intoto.jsonl)
+        # The provenance file holds the attestations; it is checked below.
+        continue
+        ;;
       *.cdx.json)
         if "$python_command" -c 'import json, sys; assert json.load(open(sys.argv[1]))["bomFormat"] == "CycloneDX"' "$release_file" 2>/dev/null; then
           echo "software bill of materials: $(basename "$release_file")"
@@ -170,6 +174,25 @@ if gh release download "v$version" --repo "$REPOSITORY" --dir "$release_folder" 
     fi
   done
   record "release files have valid attestations" "$attestations_ok"
+
+  # Releases from 0.1.0-beta.1 on carry one provenance file with the attestation
+  # of every file. Check every file against it without asking GitHub for the
+  # attestation. Earlier releases have none.
+  provenance_file="$release_folder/klyvren-$version.intoto.jsonl"
+  if [ -f "$provenance_file" ]; then
+    provenance_ok=0
+    for release_file in "$release_folder"/*; do
+      case "$release_file" in *.intoto.jsonl) continue ;; esac
+      if ! gh attestation verify "$release_file" --bundle "$provenance_file" --repo "$REPOSITORY" >"$temporary_folder/provenance.log" 2>&1; then
+        echo "NOT in the provenance file: $(basename "$release_file")"
+        tail -n 5 "$temporary_folder/provenance.log"
+        provenance_ok=1
+      fi
+    done
+    record "provenance file verifies every release file" "$provenance_ok"
+  else
+    echo "this release has no provenance file (releases before 0.1.0-beta.1 have none)"
+  fi
 
   # SHA256SUMS lists every other file of the release.
   if [ -f "$release_folder/SHA256SUMS" ]; then

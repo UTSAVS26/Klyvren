@@ -11,8 +11,9 @@ name: Release
 #      therefore not end up on PyPI alone, and the PyPI upload is safe to run
 #      again.
 #   4. A draft GitHub release is made with the programs, wheels, source archive,
-#      software bills of materials, SHA256SUMS and the release notes. The admin
-#      reads it and publishes it.
+#      software bills of materials, SHA256SUMS, a provenance file with the build
+#      attestation of every file, and the release notes. The admin reads it and
+#      publishes it.
 # See docs/PUBLISHING.md.
 
 on:
@@ -306,6 +307,34 @@ jobs:
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: release/SHA256SUMS
+      # One file with the signed build attestation of every file of the release.
+      # With it anyone can check a file offline: gh attestation verify FILE
+      # --bundle klyvren-VERSION.intoto.jsonl --repo UTSAVS26/Klyvren. The file
+      # name ending in .intoto.jsonl is also how OpenSSF Scorecard recognises
+      # signed releases.
+      - name: Collect the build attestations into one provenance file
+        run: |
+          set -eu
+          version="${TAG#v}"
+          bundles="$RUNNER_TEMP/bundles"
+          mkdir "$bundles"
+          for file in release/*; do
+            downloaded=0
+            for attempt in 1 2 3 4 5 6; do
+              if (cd "$bundles" && gh attestation download "$GITHUB_WORKSPACE/$file" --repo "$GITHUB_REPOSITORY"); then
+                downloaded=1
+                break
+              fi
+              echo "attestation of $file not ready yet (attempt $attempt)"
+              sleep 10
+            done
+            if [ "$downloaded" -ne 1 ]; then
+              echo "::error::could not download the attestation of $file"
+              exit 1
+            fi
+          done
+          cat "$bundles"/sha256*.jsonl > "release/klyvren-$version.intoto.jsonl"
+          test -s "release/klyvren-$version.intoto.jsonl"
       - name: Create the draft release for the admin to read and publish
         run: |
           set -eu
