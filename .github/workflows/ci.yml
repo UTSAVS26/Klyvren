@@ -223,6 +223,36 @@ jobs:
           if grep -E '(^|/)(dist|sdist-out)/' ../../sdist-files.txt; then
             echo "the source package contains build output"; exit 1
           fi
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Install the source package into a clean environment and run the Python tests
+        run: |
+          rustup toolchain install
+          # The install builds the package in a temporary folder, away from
+          # rust-toolchain.toml, so name the pinned toolchain explicitly.
+          export RUSTUP_TOOLCHAIN="$(rustup show active-toolchain | cut -d' ' -f1)"
+          python3 -m venv clean-environment
+          clean-environment/bin/pip install --quiet pytest
+          clean-environment/bin/pip install sdist-out/*.tar.gz
+          # Run a copy of the tests from outside the source tree, so they can
+          # only import what the source package installed.
+          mkdir clean-tests
+          cp crates/klyvren-python/tests/*.py clean-tests/
+          cd clean-tests
+          ../clean-environment/bin/pytest .
+
+  slow:
+    name: slow tests (100 MiB file)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Run the tests that take long, which an ordinary test run skips
+        run: cargo test --workspace --locked --release -- --ignored
 
   vectors:
     name: vectors
