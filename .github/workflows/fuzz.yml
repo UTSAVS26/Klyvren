@@ -48,7 +48,8 @@ jobs:
       - name: Fuzz
         env:
           DURATION_SECONDS: ${{ inputs.duration_seconds || 300 }}
-        run: cargo +nightly fuzz run --target x86_64-unknown-linux-gnu ${{ matrix.target }} -- -max_total_time="$DURATION_SECONDS"
+          FUZZ_TARGET: ${{ matrix.target }}
+        run: cargo +nightly fuzz run --target x86_64-unknown-linux-gnu "$FUZZ_TARGET" -- -max_total_time="$DURATION_SECONDS"
       - name: Keep any crashing input
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

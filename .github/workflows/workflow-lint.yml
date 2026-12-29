@@ -1,0 +1,59 @@
+name: Workflow lint
+
+# Checks the workflow files themselves: actionlint finds mistakes in the syntax
+# and in shell snippets, zizmor finds security problems (injection through
+# template expansion, permissions that are too wide, actions not pinned by
+# commit hash).
+
+on:
+  pull_request:
+    paths: [".github/**"]
+  push:
+    branches: [main]
+    paths: [".github/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workflow-lint-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# actions/checkout            3d3c42e5aac5ba805825da76410c181273ba90b1  v7.0.1
+# taiki-e/install-action      22bcfa50df7492e061fabef284e558f934ac863e  v2.91.9
+
+jobs:
+  actionlint:
+    name: actionlint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Built from source at a fixed version; Go checks the module hashes.
+      - name: Install actionlint
+        run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+      - name: Run actionlint
+        run: |
+          "$(go env GOPATH)/bin/actionlint" -color
+
+  zizmor:
+    name: zizmor
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # check out the code
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
+        with:
+          tool: zizmor
+      # The token lets zizmor also check online: whether a pinned commit belongs
+      # to the tag in the comment, and whether an action has a known advisory.
+      - name: Run zizmor
+        run: zizmor .github/workflows
+        env:
+          GH_TOKEN: ${{ github.token }}

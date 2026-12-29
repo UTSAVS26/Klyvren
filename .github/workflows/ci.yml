@@ -82,9 +82,13 @@ jobs:
         id: msrv
         run: echo "version=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)" >> "$GITHUB_OUTPUT"
       - name: Install MSRV toolchain
-        run: rustup toolchain install "${{ steps.msrv.outputs.version }}" --profile minimal
+        run: rustup toolchain install "$MINIMUM_VERSION" --profile minimal
+        env:
+          MINIMUM_VERSION: ${{ steps.msrv.outputs.version }}
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo +${{ steps.msrv.outputs.version }} check --workspace --all-targets --locked
+      - run: cargo "+$MINIMUM_VERSION" check --workspace --all-targets --locked
+        env:
+          MINIMUM_VERSION: ${{ steps.msrv.outputs.version }}
 
   deny:
     name: deny
@@ -234,7 +238,8 @@ jobs:
           rustup toolchain install
           # The install builds the package in a temporary folder, away from
           # rust-toolchain.toml, so name the pinned toolchain explicitly.
-          export RUSTUP_TOOLCHAIN="$(rustup show active-toolchain | cut -d' ' -f1)"
+          RUSTUP_TOOLCHAIN="$(rustup show active-toolchain | cut -d' ' -f1)"
+          export RUSTUP_TOOLCHAIN
           python3 -m venv clean-environment
           clean-environment/bin/pip install --quiet pytest
           clean-environment/bin/pip install sdist-out/*.tar.gz
