@@ -11,25 +11,27 @@ Klyvren offers one set of operations in three places. This page shows each opera
 | Open with a key | `open_with_key(&key, blob, context)` | `open_with_key(key, blob, context=None)` | `open --key-file FILE` |
 | Seal with a passphrase | `seal_with_passphrase(...)`, or `seal_with_passphrase_and_cost(..., cost)` | `seal_with_passphrase(passphrase, plaintext, context=None, memory_mib=None, iterations=None, lanes=None)` | `seal --passphrase [--passphrase-file FILE] [--memory-mib N] [--iterations N] [--lanes N]` |
 | Open with a passphrase | `open_with_passphrase(...)`, or `open_with_passphrase_and_policy(..., policy)` | `open_with_passphrase(passphrase, blob, context=None, max_memory_mib=None, max_iterations=None, max_lanes=None)` | `open --passphrase [--passphrase-file FILE] [--max-memory-mib N] [--max-iterations N] [--max-lanes N]` |
-| Hash | `sha256(data)`, `sha256_reader(reader)` | `sha256(data)` | `hash` |
+| Hash | `sha256(data)`, `sha256_reader(reader)` | `sha256(data)` | `hash [--check HEX]` |
 | Derive a key | `derive_key(&parent, label)` | `derive_key(key, label)` | `derive-key --key-file FILE --label TEXT --output FILE` |
 | Make a signing key | `SigningKey::generate()` | `generate_signing_key()` | `generate-signing-key --secret-output FILE --public-output FILE` |
 | Get the public key | `signing_key.verifying_key()` | `verifying_key_from_signing_key(signing_key)` | written by `generate-signing-key` |
-| Sign | `sign(&signing_key, context, message)` | `sign(signing_key, message, context=None)` | `sign --signing-key-file FILE --output FILE` |
-| Verify | `verify(&verifying_key, context, message, &signature)` | `verify(verifying_key, message, signature, context=None)` | `verify --verifying-key-file FILE --signature-file FILE` |
-| Read a blob header | `klyvren_format::parse_header(bytes)` | not offered | `inspect` |
+| Sign | `sign(&signing_key, message, context)` | `sign(signing_key, message, context=None)` | `sign --signing-key-file FILE --output FILE` |
+| Verify | `verify(&verifying_key, message, &signature, context)` | `verify(verifying_key, message, signature, context=None)` | `verify --verifying-key-file FILE --signature-file FILE` |
+| Read a blob header | `klyvren::parse_header(bytes)` | not offered | `inspect` |
+| Normalise a typed passphrase | `normalise_passphrase(text)` | done for `str` passphrases | done for typed and file passphrases |
 | Check the build against the test vectors | `run_self_test()` | `self_test()` | `self-test` |
 
 Notes on the table:
 
 - Functions that are free functions in Rust have the same name in Python. Rust makes keys with methods (`Key::generate()`), Python with functions (`generate_key()`). Where Rust has two functions (a short one and one that takes settings), Python has one function with optional arguments, and the command line has options.
-- The order of arguments differs by language. Rust puts `context` before the data, as in `sign(key, context, message)`; Python puts `context` last and optional. This follows each language's habit and is fixed from 1.0.
-- The command line reads the data from `--input` (standard input when it is missing or `-`) and writes to `--output` (standard output when it is missing or `-`).
+- The order of arguments is the same in every language: the data first, then the context. In Rust the context is required (pass `b""` for none); in Python and on the command line it is optional. This order is fixed from 1.0.
+- The command line reads the data from `--input` (standard input when it is missing or `-`). `seal` and `open` write to `--output` (standard output when it is missing or `-`); `seal` refuses to write binary data to a terminal. The commands that write key or signature files (`generate-key`, `generate-signing-key`, `derive-key`, `sign`) need `--output` (or `--secret-output` and `--public-output`).
+- `--context` and `--label` take text. A context or label that is not valid UTF-8 can only be used through the library.
 - Python `memory_mib` and `max_memory_mib` count mebibytes, like the command line. Rust counts kibibytes (`PassphraseCost::memory_kib`, `OpenPolicy::max_memory_kib`), because that is the unit stored in the blob.
 
-`--passphrase-file FILE` reads the passphrase from a file instead of asking on the terminal, for use where there is no terminal (a script, a scheduled job). The file is limited to 4096 bytes, and one trailing line break is removed, and the text is normalised like a typed passphrase (Unicode NFKC). Keep such a file readable only by its owner.
+`--passphrase-file FILE` reads the passphrase from a file instead of asking on the terminal, for use where there is no terminal (a script, a scheduled job). It can be given without `--passphrase`. With no terminal and no file, the command fails at once with exit code 3. The file is limited to 4096 bytes, and one trailing line break is removed, and the text is normalised like a typed passphrase (Unicode NFKC). Keep such a file readable only by its owner.
 
-In Python every failure is an exception: `klyvren.KlyvrenError` for a failed operation (wrong key or passphrase, wrong context, changed data, bad signature) and `ValueError` or `TypeError` for a misused argument. [ERRORS.md](ERRORS.md) says what to do with each.
+In Python every failure is an exception: `klyvren.KlyvrenError` for a failed operation (wrong key or passphrase, wrong context, changed data, bad signature) and `ValueError` or `TypeError` for a misused argument. Keys are objects: `Key`, `SigningKey` and `VerifyingKey` (each also accepted as 32 raw bytes when loaded from storage; the wrong kind of key is a `TypeError`). Data, contexts and labels may be `bytes` or `bytearray`. An empty passphrase is refused when sealing (`ValueError`); a number outside 0 to 4294967295 is a `ValueError`. [ERRORS.md](ERRORS.md) says what to do with each.
 
 ## 2. Defaults
 
@@ -67,7 +69,7 @@ In Python every failure is an exception: `klyvren.KlyvrenError` for a failed ope
 |---|---|---|
 | 0 | Success | |
 | 1 | The cryptographic operation failed | wrong key or passphrase, wrong context, changed blob, blob refused by the open policy, bad signature |
-| 2 | The command was used wrongly | an unknown option, a missing required option, `--key-file` together with `--passphrase` |
+| 2 | An argument was invalid | an unknown option, a missing required option, `--key-file` together with `--passphrase`; or a value the library refuses before touching a secret: an empty passphrase, a label that is not 1 to 255 bytes, Argon2 settings outside the limits |
 | 3 | A file or the terminal could not be used | a missing or unreadable file, an output that already exists, an input over `--max-input-mib`, a malformed key file, two passphrases that differ, a failed `self-test` |
 
 Every failure of the cryptographic operation gives exit code 1 and the one message `klyvren: operation failed`, so the output does not tell a wrong key from a changed blob.

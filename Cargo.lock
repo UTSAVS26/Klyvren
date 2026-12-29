@@ -626,6 +626,7 @@ name = "klyvren"
 version = "0.1.0-alpha.3"
 dependencies = [
  "klyvren-core",
+ "klyvren-format",
 ]
 
 [[package]]
@@ -638,7 +639,6 @@ dependencies = [
  "klyvren-format",
  "rpassword",
  "tempfile",
- "unicode-normalization",
  "zeroize",
 ]
 
@@ -657,6 +657,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "subtle",
+ "unicode-normalization",
  "zeroize",
 ]
 
@@ -673,7 +674,6 @@ version = "0.1.0-alpha.3"
 dependencies = [
  "klyvren-core",
  "pyo3",
- "unicode-normalization",
  "zeroize",
 ]
 

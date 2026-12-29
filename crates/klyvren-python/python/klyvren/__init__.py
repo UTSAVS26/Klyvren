@@ -4,8 +4,9 @@
 EXPERIMENTAL and NOT independently audited. Do not use it to protect real
 secrets yet.
 
-Messages and blobs are ``bytes``. Keys are :class:`Key` objects or 32 raw
-``bytes``; passphrases are ``str`` (normalised to Unicode NFKC) or ``bytes``
+Messages and blobs are ``bytes`` (or ``bytearray``). Keys are :class:`Key`,
+:class:`SigningKey` and :class:`VerifyingKey` objects, each also accepted as 32
+raw ``bytes`` when loaded from storage; passphrases are ``str`` (normalised to Unicode NFKC) or ``bytes``
 (used exactly). Every failure to open
 or verify raises :class:`KlyvrenError` with the same message, so a wrong key, a
 wrong context and tampered data cannot be told apart.
@@ -16,6 +17,8 @@ memory until garbage collection. See docs/THREAT_MODEL.md.
 from ._klyvren import (
     Key,
     KlyvrenError,
+    SigningKey,
+    VerifyingKey,
     derive_key,
     generate_key,
     generate_signing_key,
@@ -33,6 +36,8 @@ from ._klyvren import (
 __all__ = [
     "Key",
     "KlyvrenError",
+    "SigningKey",
+    "VerifyingKey",
     "derive_key",
     "generate_key",
     "generate_signing_key",

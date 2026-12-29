@@ -37,8 +37,11 @@ pub const STDIO_PATH_MARKER: &str = "-";
 /// Exit code when the cryptographic operation failed (wrong key, tampered
 /// data, bad signature). It is the same for every such failure.
 pub const EXIT_CODE_OPERATION_FAILED: u8 = 1;
-// Exit code 2 (a command-line usage mistake) is produced by the argument
-// parser itself, so it has no constant here.
+/// Exit code when an argument is invalid: a usage mistake caught by the
+/// argument parser, or a value the library refuses before touching any secret
+/// (an empty passphrase, a label of the wrong length, Argon2 settings outside
+/// the allowed limits, an input over the size limit).
+pub const EXIT_CODE_USAGE: u8 = 2;
 
 /// Exit code when a file could not be read, written or understood.
 pub const EXIT_CODE_FILE_ERROR: u8 = 3;

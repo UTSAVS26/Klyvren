@@ -58,6 +58,7 @@ flowchart LR
 ### In memory
 - A `Key` and a `SigningKey` hold their bytes in a plain array and are wiped on drop (section 6). Their `Debug` output shows only the type name, so a key does not appear in logs or error text.
 - Passphrases in the command line are held in zeroising buffers and wiped after use.
+- **Passphrases.** Sealing refuses an empty passphrase (`InvalidArgument`). Opening still accepts a blob that an older version sealed with an empty passphrase. The library uses passphrase bytes exactly as given; `normalise_passphrase` converts typed text to Unicode NFKC, and the Python package and the command line call it for text.
 
 ### In files (command line only)
 A key file is one text line: a fixed word, a space, then the bytes in unpadded URL-safe base64. The words are `KLYVREN-KEY-V1`, `KLYVREN-SIGNING-KEY-V1`, `KLYVREN-VERIFYING-KEY-V1` and `KLYVREN-SIGNATURE-V1` (constants in `klyvren-cli/src/constants.rs`).
@@ -94,6 +95,7 @@ Rotating a key does not protect old copies of a blob. Anyone who kept a copy of 
 ## 6. Destruction
 
 - **Rust.** `Key` and `SigningKey` implement `Drop` and overwrite their bytes with the `zeroize` crate. The cipher and Argon2 crates also run with their `zeroize` feature, and the cipher is built straight from a slice, so it does not keep a stray copy of the key. Command-line buffers that hold plaintext, keys and passphrases use the same wiping type.
+- **Places that are not wiped.** The HKDF object that `derive_key` uses holds a copy of the parent key and the library it comes from (`hkdf`) does not wipe it. The functions `Key::from_bytes` and `SigningKey::from_bytes` take the 32 bytes by value, so the caller's own copy stays where the caller put it. Opened plaintext is returned as an ordinary `Vec<u8>`; the caller decides when to wipe it. The Argon2 output, the cipher key and the signing key inside the signature library are wiped.
 - **This is best effort.** The compiler may copy a value before it is dropped. Swap files, hibernation images, core dumps and a debugger can hold copies. Memory locking is not part of 0.1. The threat model lists these limits.
 - **Python.** Python `bytes` and `str` objects cannot be wiped, and they stay in memory until Python's garbage collector frees them. The `open_with_key` and `open_with_passphrase` functions wipe the Rust copy of the decrypted data after copying it to a Python `bytes` object, but the Python copy remains. A passphrase passed as a Python `str` or `bytes` also stays in memory. For stronger hygiene, use the Rust library or the command-line tool.
 - **Files.** Deleting a key file does not erase its contents from the disk. Secure erasure depends on the storage device and file system.

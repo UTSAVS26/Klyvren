@@ -9,15 +9,15 @@ fn main() -> Result<(), klyvren::Error> {
     let message = Key::generate()?.as_bytes().to_vec();
     let signing_key = SigningKey::generate()?;
     let public_key = signing_key.verifying_key();
-    let signature = sign(&signing_key, b"release", &message)?;
-    verify(&public_key, b"release", &message, &signature)?;
+    let signature = sign(&signing_key, &message, b"release")?;
+    verify(&public_key, &message, &signature, b"release")?;
     println!("signature ok");
 
     let mut changed = message.clone();
     changed.push(0);
     println!(
         "tampered message accepted? {}",
-        verify(&public_key, b"release", &changed, &signature).is_ok()
+        verify(&public_key, &changed, &signature, b"release").is_ok()
     );
     Ok(())
 }

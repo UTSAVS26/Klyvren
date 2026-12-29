@@ -10,7 +10,7 @@ use clap::{Args, Parser, Subcommand};
 /// EXPERIMENTAL and NOT independently audited. Do not use it to protect real
 /// secrets. Files are never overwritten. Use `-` for standard input or output.
 #[derive(Debug, Parser)]
-#[command(name = "klyvren", version, about, long_about = None)]
+#[command(name = "klyvren", bin_name = "klyvren", version, about, long_about = None)]
 pub struct Cli {
     /// The command to run.
     #[command(subcommand)]
@@ -84,13 +84,14 @@ impl InputLimit {
 #[derive(Debug, Args)]
 pub struct SecretSource {
     /// Use this key file.
-    #[arg(long, conflicts_with = "passphrase")]
+    #[arg(long, conflicts_with_all = ["passphrase", "passphrase_file"])]
     pub key_file: Option<PathBuf>,
     /// Use a passphrase, asked at the terminal (hidden).
     #[arg(long)]
     pub passphrase: bool,
-    /// With --passphrase: read the passphrase from this file instead of asking.
-    #[arg(long, requires = "passphrase")]
+    /// Use a passphrase read from this file instead of asking at the terminal
+    /// (implies --passphrase; for scripts and scheduled jobs).
+    #[arg(long)]
     pub passphrase_file: Option<PathBuf>,
 }
 
@@ -158,6 +159,11 @@ pub struct HashArgs {
     /// File to hash (`-` for standard input).
     #[arg(long, default_value = "-")]
     pub input: PathBuf,
+    /// Compare the hash with this value (64 hexadecimal digits) instead of
+    /// printing it. Prints `hash matches` and exits with 0 if equal;
+    /// otherwise fails with the usual operation-failed message.
+    #[arg(long)]
+    pub check: Option<String>,
 }
 
 /// Options of `derive-key`.

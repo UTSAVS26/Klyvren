@@ -45,7 +45,8 @@ def hkdf_sha256(ikm: bytes, info: bytes, length: int = 32, salt: bytes = b"") ->
 
 
 def derive_key(parent: bytes, label: bytes) -> bytes:
-    assert 1 <= len(label) <= 255
+    if not 1 <= len(label) <= 255:
+        raise ValueError("label must be 1 to 255 bytes")
     return hkdf_sha256(parent, DERIVE_TAG + b"\x00" + label)
 
 
@@ -150,3 +151,33 @@ def verify(public: bytes, context: bytes, message: bytes, signature: bytes) -> b
         return True
     except (BadSignatureError, Exception):
         return False
+
+
+# Hand-built signatures for the must-fail vectors (nonce 0, so R is the identity).
+GROUP_ORDER = 2**252 + 27742317777372353535851937790883648493
+IDENTITY_POINT = b"\x01" + b"\x00" * 31
+# Non-canonical encodings of the identity point: sign bit set, and y = p + 1.
+IDENTITY_WITH_SIGN_BIT = b"\x01" + b"\x00" * 30 + b"\x80"
+IDENTITY_WITH_UNREDUCED_Y = (2**255 - 18).to_bytes(32, "little")
+
+
+def _secret_scalar(seed: bytes) -> int:
+    digest = bytearray(hashlib.sha512(seed).digest()[:32])
+    digest[0] &= 248
+    digest[31] &= 127
+    digest[31] |= 64
+    return int.from_bytes(digest, "little")
+
+
+def signature_with_zero_nonce(seed: bytes, context: bytes, message: bytes, r_encoding: bytes) -> bytes:
+    """A signature whose R is the identity point, written as `r_encoding`."""
+    public = public_key(seed)
+    k = int.from_bytes(hashlib.sha512(r_encoding + public + _signed_input(context, message)).digest(), "little")
+    s = (k * _secret_scalar(seed)) % GROUP_ORDER
+    return r_encoding + s.to_bytes(32, "little")
+
+
+def signature_with_group_order_added(signature: bytes) -> bytes:
+    """The same signature with S replaced by S + L (the same value mod L)."""
+    s = int.from_bytes(signature[32:], "little") + GROUP_ORDER
+    return signature[:32] + s.to_bytes(32, "little")

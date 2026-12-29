@@ -87,9 +87,9 @@ Each form can test itself against the published test vectors. A pass means this 
 
 | Form | Command | Expected |
 |---|---|---|
-| Command line | `klyvren self-test` | `self-test passed: 188 checks` and a `vectors sha256:` line |
-| Python | `python -c "import klyvren; print(klyvren.self_test())"` | `(188, '<the same hash>')` |
-| Rust | `cargo run -p klyvren --example seal_and_open` from a clone | `opened: "hello"` twice |
+| Command line | `klyvren self-test` | `self-test passed: 207 checks` and a `vectors sha256:` line |
+| Python | `python -c "import klyvren; print(klyvren.self_test())"` | `(207, '<the same hash>')` |
+| Rust | `cargo run -p klyvren --example seal_and_open` from a clone | `sealed with a key: N bytes`, `opened: identical`, then the same two lines for a passphrase |
 
 The vectors hash is the same in every form and every version that shares the same vector file. `scripts/verify_release.sh VERSION` in the repository checks a published release in all forms at once, including the build attestations.
 

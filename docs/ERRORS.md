@@ -34,6 +34,7 @@ The error type is `klyvren::Error`. It has two kinds and may get more later, so 
 |---|---|---|
 | The label is empty or longer than 255 bytes | `derive_key` | Use a label of 1 to 255 bytes. |
 | The data to lock is larger than 2^32 − 1 bytes (4 GiB minus one) | the `seal_` functions | Split the data. |
+| The passphrase is empty | `seal_with_passphrase`, `seal_with_passphrase_and_cost` | Use a passphrase of at least one byte. Opening an old blob sealed with an empty passphrase still works. |
 | Passphrase settings outside the limits (memory below 19 MiB or above 1 GiB, passes outside 2 to 100, lanes outside 1 to 16) | `seal_with_passphrase_and_cost` | Use settings inside the range. [LIMITS.md](LIMITS.md) lists them. |
 
 ### What your program should do
@@ -57,8 +58,8 @@ match open_with_key(&key, &blob, b"notes") {
 | Exception | Message | Meaning |
 |---|---|---|
 | `klyvren.KlyvrenError` | `klyvren: operation failed` | The same as `Error::OperationFailed`. It also covers the self-test failing. |
-| `ValueError` | `klyvren: invalid argument`, or `<name> must be exactly 32 bytes` | The same as `Error::InvalidArgument`, or a key, signing key, verifying key or signature of the wrong length. |
-| `TypeError` | `key must be a Key or 32 bytes`, or `passphrase must be str or bytes` | An argument of the wrong type. Python raises these before any cryptography runs. |
+| `ValueError` | `klyvren: invalid argument`, `<name> must be exactly 32 bytes`, or `<name> must be between 0 and 4294967295` | The same as `Error::InvalidArgument`, a key, signing key, verifying key or signature of the wrong length, or a number out of range. |
+| `TypeError` | `key must be a Key or 32 bytes`, `signing key must be a SigningKey or 32 bytes`, or `passphrase must be str or bytes` | An argument of the wrong type, including the wrong kind of key. Python raises these before any cryptography runs. |
 
 ```python
 try:
@@ -78,7 +79,7 @@ Exit codes (see also [API.md](API.md)):
 |---|---|
 | 0 | Success |
 | 1 | The operation failed. The only message is `klyvren: operation failed`. |
-| 2 | The command was used wrongly. The argument parser prints which option. |
+| 2 | An argument was invalid. The argument parser prints which option; for a value the library refuses (an empty passphrase, a label that is not 1 to 255 bytes, Argon2 settings outside the limits) the message is `klyvren: invalid argument (…)` and lists the possible causes. |
 | 3 | A file or the terminal could not be used. The message names the path and the kind of problem. |
 
 Messages with exit code 3 (the path is the one you gave; no message ever contains a key, a passphrase or data):
@@ -93,9 +94,10 @@ Messages with exit code 3 (the path is the one you gave; no message ever contain
 | `could not write standard output` | The reader of the pipe closed early. |
 | `the output path has no file name` | `--output` points at a folder. Give a file name. |
 | `not a valid Klyvren key or signature file` | The file is not a Klyvren key, signing key, verifying key or signature file, or it was edited. Use the file the program wrote. |
-| `give exactly one of --key-file or --passphrase` | `seal` and `open` need one secret source. |
+| `give exactly one of --key-file, --passphrase or --passphrase-file` | `seal` and `open` need one secret source. |
+| `refusing to write binary data to the terminal` | `seal` was run with no `--output` on a terminal. Give `--output FILE` or redirect standard output. |
 | `the two passphrases do not match` | The passphrase typed twice when sealing differed. Try again. |
-| `could not read a passphrase from the terminal` | There is no terminal. Use `--passphrase-file`. |
+| `could not read a passphrase from the terminal` | There is no terminal. Use `--passphrase-file`. The command fails at once instead of waiting. |
 | `klyvren self-test failed: …` | This build does not match the published test vectors. Do not use it. |
 
 What a script should do:

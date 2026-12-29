@@ -134,11 +134,11 @@ fn build_signed_input(context: &[u8], message: &[u8]) -> Result<Vec<u8>, Error> 
 /// ```
 /// use klyvren_core::{SigningKey, sign, verify};
 /// let key = SigningKey::generate().unwrap();
-/// let signature = sign(&key, b"release.tar.gz", b"hello").unwrap();
-/// assert!(verify(&key.verifying_key(), b"release.tar.gz", b"hello", &signature).is_ok());
-/// assert!(verify(&key.verifying_key(), b"release.tar.gz", b"HELLO", &signature).is_err());
+/// let signature = sign(&key, b"hello", b"release.tar.gz").unwrap();
+/// assert!(verify(&key.verifying_key(), b"hello", &signature, b"release.tar.gz").is_ok());
+/// assert!(verify(&key.verifying_key(), b"HELLO", &signature, b"release.tar.gz").is_err());
 /// ```
-pub fn sign(key: &SigningKey, context: &[u8], message: &[u8]) -> Result<Signature, Error> {
+pub fn sign(key: &SigningKey, message: &[u8], context: &[u8]) -> Result<Signature, Error> {
     let input = build_signed_input(context, message)?;
     let inner = ed25519_dalek::SigningKey::from_bytes(&key.0);
     Ok(Signature(inner.sign(&input).to_bytes()))
@@ -151,9 +151,9 @@ pub fn sign(key: &SigningKey, context: &[u8], message: &[u8]) -> Result<Signatur
 /// [`Error::OperationFailed`] for every failure, without saying why.
 pub fn verify(
     key: &VerifyingKey,
-    context: &[u8],
     message: &[u8],
     signature: &Signature,
+    context: &[u8],
 ) -> Result<(), Error> {
     let input = build_signed_input(context, message)?;
     let inner_key =
@@ -174,35 +174,35 @@ mod tests {
 
     #[test]
     fn sign_and_verify() {
-        let sig = sign(&key(), b"ctx", b"msg").unwrap();
-        assert!(verify(&key().verifying_key(), b"ctx", b"msg", &sig).is_ok());
+        let sig = sign(&key(), b"msg", b"ctx").unwrap();
+        assert!(verify(&key().verifying_key(), b"msg", &sig, b"ctx").is_ok());
     }
 
     #[test]
     fn signing_is_deterministic() {
         assert_eq!(
-            sign(&key(), b"c", b"m").unwrap(),
-            sign(&key(), b"c", b"m").unwrap()
+            sign(&key(), b"m", b"c").unwrap(),
+            sign(&key(), b"m", b"c").unwrap()
         );
     }
 
     #[test]
     fn wrong_context_message_key_or_signature_fail() {
         let vk = key().verifying_key();
-        let sig = sign(&key(), b"ctx", b"msg").unwrap();
-        assert!(verify(&vk, b"other", b"msg", &sig).is_err());
-        assert!(verify(&vk, b"ctx", b"other", &sig).is_err());
+        let sig = sign(&key(), b"msg", b"ctx").unwrap();
+        assert!(verify(&vk, b"msg", &sig, b"other").is_err());
+        assert!(verify(&vk, b"other", &sig, b"ctx").is_err());
         let other = SigningKey::from_bytes([6; SIGNING_KEY_SIZE_BYTES]).verifying_key();
-        assert!(verify(&other, b"ctx", b"msg", &sig).is_err());
+        assert!(verify(&other, b"msg", &sig, b"ctx").is_err());
         let mut bytes = *sig.as_bytes();
         bytes[0] ^= 1;
-        assert!(verify(&vk, b"ctx", b"msg", &Signature::from_bytes(bytes)).is_err());
+        assert!(verify(&vk, b"msg", &Signature::from_bytes(bytes), b"ctx").is_err());
     }
 
     #[test]
     fn context_and_message_cannot_be_shifted_into_each_other() {
-        let sig = sign(&key(), b"ab", b"c").unwrap();
-        assert!(verify(&key().verifying_key(), b"a", b"bc", &sig).is_err());
+        let sig = sign(&key(), b"c", b"ab").unwrap();
+        assert!(verify(&key().verifying_key(), b"bc", &sig, b"a").is_err());
     }
 
     #[test]

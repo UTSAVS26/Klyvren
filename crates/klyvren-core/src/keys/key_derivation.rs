@@ -3,6 +3,7 @@
 
 use hkdf::Hkdf;
 use sha2::Sha256;
+use zeroize::Zeroizing;
 
 use super::key::Key;
 use crate::constants::{
@@ -44,10 +45,11 @@ pub fn derive_key(parent: &Key, label: &[u8]) -> Result<Key, Error> {
     info.extend_from_slice(label);
 
     let hkdf = Hkdf::<Sha256>::new(None, parent.as_bytes());
-    let mut derived = [0u8; KEY_SIZE_BYTES];
-    hkdf.expand(&info, &mut derived)
+    let mut derived = Zeroizing::new([0u8; KEY_SIZE_BYTES]);
+    hkdf.expand(&info, &mut *derived)
         .map_err(|_| Error::OperationFailed)?;
-    Ok(Key::from_bytes(derived))
+    // The key takes its own copy; the temporary one is wiped when it goes out of scope.
+    Ok(Key::from_bytes(*derived))
 }
 
 #[cfg(test)]

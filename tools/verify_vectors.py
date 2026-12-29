@@ -17,6 +17,14 @@ PATH = pathlib.Path(__file__).resolve().parent.parent / "crates/klyvren-core/vec
 H = bytes.fromhex
 
 
+def raises_value_error(function, *arguments) -> bool:
+    try:
+        function(*arguments)
+    except ValueError:
+        return True
+    return False
+
+
 def main() -> int:
     raw = PATH.read_bytes()
     data = json.loads(raw)
@@ -40,6 +48,11 @@ def main() -> int:
         check(ref.sign(seed, ctx, msg).hex() == v["signature"], "sign")
         check(ref.verify(H(v["public"]), ctx, msg, H(v["signature"])), "verify")
         check(not ref.verify(H(v["public"]), ctx + b"x", msg, H(v["signature"])), "verify wrong context")
+    for v in data["derive_key_must_fail"]:
+        check(raises_value_error(ref.derive_key, H(v["parent"]), H(v["label"])), "derive_key_must_fail " + v["name"])
+    for v in data["signature_must_fail"]:
+        args = (H(v["public"]), H(v["context"]), H(v["message"]), H(v["signature"]))
+        check(not ref.verify(*args), "signature_must_fail " + v["name"])
     for v in data["seal_key"]:
         blob = ref.seal_key(H(v["key"]), H(v["context"]), H(v["nonce"]), H(v["plaintext"]))
         check(blob.hex() == v["blob"], "seal_key " + v["name"])

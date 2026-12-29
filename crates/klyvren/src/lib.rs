@@ -14,6 +14,8 @@
 //! | Encrypt with a passphrase | [`seal_with_passphrase`], [`open_with_passphrase`], [`PassphraseCost`], [`OpenPolicy`] |
 //! | Hash | [`sha256`], [`sha256_reader`] (for large files) |
 //! | Derive sub-keys | [`derive_key`] |
+//! | Normalise a typed passphrase | [`normalise_passphrase`] |
+//! | Read a blob header without a key | [`parse_header`] |
 //! | Sign and verify | [`sign`], [`verify`] |
 //! | Check this build | [`run_self_test`] |
 //!
@@ -45,10 +47,10 @@
 //! ```
 #![forbid(unsafe_code)]
 
-pub use klyvren_core::constants;
 pub use klyvren_core::{
     Error, Key, OpenPolicy, PassphraseCost, SelfTestFailure, SelfTestReport, Signature, SigningKey,
-    VerifyingKey, derive_key, open_with_key, open_with_passphrase, open_with_passphrase_and_policy,
-    run_self_test, seal_with_key, seal_with_passphrase, seal_with_passphrase_and_cost, sha256,
-    sha256_reader, sign, verify,
+    VerifyingKey, derive_key, normalise_passphrase, open_with_key, open_with_passphrase,
+    open_with_passphrase_and_policy, run_self_test, seal_with_key, seal_with_passphrase,
+    seal_with_passphrase_and_cost, sha256, sha256_reader, sign, verify,
 };
+pub use klyvren_format::{Header, PasswordParams, parse_header};

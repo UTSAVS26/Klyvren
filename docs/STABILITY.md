@@ -6,7 +6,7 @@ This page says what Klyvren promises about its interfaces and how something is r
 
 | Interface | What is stable |
 |---|---|
-| Rust crates `klyvren`, `klyvren-core`, `klyvren-format` | Everything exported from the crate roots and documented. |
+| Rust crate `klyvren` (the one applications depend on), and the crates `klyvren-core` and `klyvren-format` behind it | Everything exported from the crate roots and documented. The modules inside `klyvren-core` are private; only its root exports are public. |
 | Python package `klyvren` | The names in `klyvren.__all__`, their arguments and their results. |
 | Command line `klyvren` | The command names, option names, defaults, exit codes (see [API.md](API.md)) and the text written to standard output. |
 | File and blob formats | Everything in [FORMAT.md](FORMAT.md). |
@@ -26,9 +26,9 @@ Klyvren follows [Semantic Versioning](https://semver.org/).
 - A **minor** release (1.1.0) may add functions, options, commands, error kinds, struct fields behind builder methods and format versions that old versions can ignore. Everything that worked still works.
 - A **major** release (2.0.0) may remove or change an interface that was deprecated, as in section 3. It still opens blobs from the 1.x series.
 - The minimum supported Rust version may rise in a minor release. The change is listed in the changelog, and the new minimum is a release that is at least six months old.
-- The four crates and the Python package are released together with the same version number.
+- The crates and the Python package are released together with the same version number.
 
-Settings and error types are built so that a minor release can extend them: `Error`, `PassphraseCost` and `OpenPolicy` are `#[non_exhaustive]`, and settings are built with `new()` and `with_` methods.
+Settings and error types are built so that a minor release can extend them: `Error`, `PassphraseCost`, `OpenPolicy`, `SelfTestReport` and `SelfTestFailure` are `#[non_exhaustive]`, and settings are built with `new()` and `with_` methods.
 
 ## 3. How something is retired
 

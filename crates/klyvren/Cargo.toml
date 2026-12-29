@@ -16,3 +16,4 @@ workspace = true
 
 [dependencies]
 klyvren-core = { path = "../klyvren-core", version = "0.1.0-alpha.3" }
+klyvren-format = { path = "../klyvren-format", version = "0.1.0-alpha.3" }
