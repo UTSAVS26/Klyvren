@@ -36,7 +36,7 @@ scripts/check.sh
 | interoperability | the command line and Python read each other's files |
 | examples | every example in `examples/` and `crates/klyvren/examples/` runs and passes its own checks |
 
-The script skips `msrv`, `deny`, `audit`, `vectors` or `python` and prints the install command if the tool is missing. CI also runs the Python tests on Python 3.9 to 3.13. For the Python checks, install `pynacl` and the pinned test tools (`pip install --require-hashes -r tools/requirements-ci.txt`). For the Rust ones:
+The script skips `msrv`, `deny`, `audit`, `vectors` or `python` and prints the install command if the tool is missing. CI also runs the Python tests on Python 3.9 to 3.13. For the Python checks, install `pynacl==1.6.2` and the pinned test tools (`pip install --require-hashes -r tools/requirements-ci.txt`). For the Rust ones:
 
 ```
 rustup toolchain install 1.98 --profile minimal

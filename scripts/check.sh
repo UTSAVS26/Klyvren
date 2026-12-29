@@ -61,7 +61,7 @@ if command -v python >/dev/null 2>&1 && python -c "import nacl" >/dev/null 2>&1;
   run "vectors" bash -c 'python tools/generate_vectors.py && git diff --exit-code -- crates/klyvren-core/vectors/vectors.json && python tools/verify_vectors.py'
 else
   echo; echo "=== vectors ==="
-  echo "SKIP  install with: pip install pynacl"
+  echo "SKIP  install with: pip install pynacl==1.6.2"
   skipped+=("vectors")
 fi
 

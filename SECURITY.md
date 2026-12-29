@@ -12,6 +12,8 @@ Klyvren is **experimental and not audited**. Until an independent audit is publi
 
 > A dedicated security email address will be added here once the project domain exists. Until then, use the private reporting link above.
 
+Supply-chain problems (a tampered release file, a wrong attestation, a compromised workflow or dependency) are reported the same private way. To check a release yourself, follow [docs/VERIFY.md](docs/VERIFY.md).
+
 ## What happens next
 
 This is a one-person project with outside reviewers, so the targets below are honest rather than ambitious.

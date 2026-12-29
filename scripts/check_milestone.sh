@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
-# Fail if the GitHub milestone for a release still has open issues.
+# Fail if the GitHub milestone for a release still has open issues or has no
+# closed issue.
 #
 # Usage: scripts/check_milestone.sh VERSION
 #   VERSION is the Rust form, for example 0.1.0-alpha.3 or 1.0.0. The milestone
@@ -41,6 +42,11 @@ closed_count="${counts##* }"
 
 if [ "$open_count" -ne 0 ]; then
   echo "::error::Milestone $version still has $open_count open issue(s). Close them or move them to a later milestone."
+  exit 1
+fi
+
+if [ "$closed_count" -lt 1 ]; then
+  echo "::error::Milestone $version has no closed issue. A release needs at least one closed issue in its milestone."
   exit 1
 fi
 
