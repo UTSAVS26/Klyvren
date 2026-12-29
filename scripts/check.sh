@@ -69,7 +69,7 @@ python_tests() {
   local venv=".venv-check"
   python -m venv "$venv" || return 1
   if [ -d "$venv/Scripts" ]; then source "$venv/Scripts/activate"; else source "$venv/bin/activate"; fi
-  pip install --quiet maturin pytest || return 1
+  pip install --quiet --require-hashes -r tools/requirements-ci.txt || return 1
   (cd crates/klyvren-python && maturin develop --release && pytest tests)
 }
 if command -v python >/dev/null 2>&1; then

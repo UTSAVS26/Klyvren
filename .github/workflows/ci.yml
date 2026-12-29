@@ -167,7 +167,7 @@ jobs:
         run: |
           python -m venv .venv
           if [ -d .venv/Scripts ]; then source .venv/Scripts/activate; else source .venv/bin/activate; fi
-          pip install maturin pytest
+          pip install --require-hashes -r tools/requirements-ci.txt
           cd crates/klyvren-python
           maturin develop --release
           pytest tests
@@ -198,7 +198,7 @@ jobs:
           cargo build --release -p klyvren-cli --locked
           python -m venv .venv
           if [ -d .venv/Scripts ]; then source .venv/Scripts/activate; else source .venv/bin/activate; fi
-          pip install maturin
+          pip install --require-hashes -r tools/requirements-ci.txt
           (cd crates/klyvren-python && maturin develop --release)
       - name: The command line and Python read each other's files
         run: |
@@ -222,7 +222,7 @@ jobs:
       - name: Build the source distribution the way the release does
         run: |
           python3 -m venv .venv
-          .venv/bin/pip install maturin
+          .venv/bin/pip install --require-hashes -r tools/requirements-ci.txt
           cd crates/klyvren-python
           # Output outside the crate folder: inside it, maturin packs its own
           # half-written output file into the archive and never finishes.
@@ -241,7 +241,7 @@ jobs:
           RUSTUP_TOOLCHAIN="$(rustup show active-toolchain | cut -d' ' -f1)"
           export RUSTUP_TOOLCHAIN
           python3 -m venv clean-environment
-          clean-environment/bin/pip install --quiet pytest
+          clean-environment/bin/pip install --quiet --require-hashes -r tools/requirements-ci.txt
           clean-environment/bin/pip install sdist-out/*.tar.gz
           # Run a copy of the tests from outside the source tree, so they can
           # only import what the source package installed.

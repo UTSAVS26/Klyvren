@@ -27,6 +27,13 @@ jobs:
         with:
           fail-on-severity: moderate
           comment-summary-in-pr: never
+          # GHSA-6w46-j5rx-g56g: pytest before 9.0.3 mishandles temporary folders
+          # on a machine shared with other users. The fix needs Python 3.10, and
+          # tools/requirements-ci.txt uses the fixed pytest there. Python 3.9
+          # can only use pytest 8.4.2. Accepted: pytest is only a test tool, it
+          # is never shipped, and the CI runners are used by one job at a time
+          # and thrown away. Remove this line when Python 3.9 is dropped.
+          allow-ghsas: GHSA-6w46-j5rx-g56g
           allow-licenses: >-
             Apache-2.0, Apache-2.0 WITH LLVM-exception, MIT, BSD-2-Clause,
             BSD-3-Clause, ISC, Unicode-3.0, Zlib
