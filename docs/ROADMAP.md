@@ -38,7 +38,7 @@ Each release is made only when every box in its issue is ticked, the milestone h
 ### 0.1.0-beta.1
 
 - [x] Every issue in the alpha.3 milestone is closed and alpha.3 is published and verified
-- [ ] Public API and file format are settled and the documentation is complete
+- [x] Public API and file format are settled and the documentation is complete
 - [ ] Outside Rust and Python developers have tried real integrations and their feedback is fixed
 - [ ] All critical and high defects are resolved
 

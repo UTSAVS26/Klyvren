@@ -30,9 +30,9 @@ Seal data with a key or a passphrase, hash, derive keys, sign and verify, with *
 
 | For | Command |
 |---|---|
-| **Command line** | `cargo install klyvren-cli --version 0.1.0-alpha.3` (installs the `klyvren` program) |
+| **Command line** | `cargo install klyvren-cli --version 0.1.0-beta.1` (installs the `klyvren` program) |
 | **Python** (3.9 or newer) | `pip install klyvren` |
-| **Rust** | `cargo add klyvren@0.1.0-alpha.3` |
+| **Rust** | `cargo add klyvren@0.1.0-beta.1` |
 
 The version is named for the command line and Rust because only pre-releases exist so far. Prebuilt programs for Linux, macOS and Windows, with `SHA256SUMS` and build attestations, are on the [releases page](https://github.com/UTSAVS26/Klyvren/releases). Then run `klyvren self-test`. [docs/INSTALL.md](docs/INSTALL.md) has the details, checks and fixes for common problems.
 
