@@ -160,6 +160,14 @@ rustup toolchain install 1.98 --profile minimal
 cargo install cargo-deny cargo-audit --locked
 ```
 
+Tests that take long (sealing and opening a 100 MiB file) are skipped by `cargo test` and run in CI as the `slow tests` job. To run them yourself, build in release mode so they finish in seconds:
+
+```
+cargo test --workspace --release -- --ignored
+```
+
+After a release is published, `scripts/verify_release.sh VERSION` installs it from crates.io and PyPI in clean temporary folders, runs `self-test`, checks that every release program has a valid build attestation and that the published vectors match. [docs/PERFORMANCE.md](docs/PERFORMANCE.md) records speed and memory use.
+
 Python package (from `crates/klyvren-python`):
 
 ```
@@ -184,7 +192,7 @@ crates/
     src/files/        reading and writing files, key files, passphrase input
   klyvren-python/   Python package (PyO3 + maturin)
     src/functions/    the Python functions: sealing, signing, hashing
-docs/               ARCHITECTURE.md, API.md, FORMAT.md, THREAT_MODEL.md, LIMITS.md, KEY_LIFECYCLE.md, COMPATIBILITY.md, STABILITY.md, ROADMAP.md, REVIEW_GUIDE.md, VERIFY.md, PUBLISHING.md
+docs/               ARCHITECTURE.md, API.md, FORMAT.md, THREAT_MODEL.md, LIMITS.md, KEY_LIFECYCLE.md, COMPATIBILITY.md, STABILITY.md, ROADMAP.md, PERFORMANCE.md, REVIEW_GUIDE.md, VERIFY.md, PUBLISHING.md
 tools/              independent reference implementation and vector scripts
 scripts/check.sh    run every CI check locally
 ```
