@@ -201,6 +201,11 @@ jobs:
           if [ -d .venv/Scripts ]; then source .venv/Scripts/activate; else source .venv/bin/activate; fi
           if [ -f target/release/klyvren.exe ]; then command_line_tool=target/release/klyvren.exe; else command_line_tool=target/release/klyvren; fi
           python -I tools/check_interoperability.py "$command_line_tool"
+      - name: Every example runs and checks its own result
+        run: |
+          if [ -d .venv/Scripts ]; then source .venv/Scripts/activate; else source .venv/bin/activate; fi
+          if [ -f target/release/klyvren.exe ]; then command_line_tool=target/release/klyvren.exe; else command_line_tool=target/release/klyvren; fi
+          scripts/run_examples.sh "$command_line_tool"
 
   sdist:
     name: sdist (build the source package)
