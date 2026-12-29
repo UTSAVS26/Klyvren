@@ -1,6 +1,6 @@
 # Klyvren format and algorithms, version 1
 
-Status: version 1, 0.1.0-alpha.2 (experimental, not audited). This document is the specification that the code and the test vectors are checked against. If code and this document disagree, that is a bug in one of them.
+Status: version 1 (experimental, not audited). This document is the specification that the code and the [test vectors](../crates/klyvren-core/vectors/vectors.json) (`crates/klyvren-core/vectors/vectors.json`) are checked against. If code and this document disagree, that is a bug in one of them.
 
 Conventions: all integers are **big-endian**. "MUST" and "MUST NOT" are used in the RFC 2119 sense. `||` is concatenation. `u8`, `u16`, `u32`, `u64` are unsigned integers of that many bits.
 
@@ -134,7 +134,7 @@ Signing is detached and domain-separated. The Ed25519 message is:
 sig_input = "KLYVREN-SIG-V1" || 0x00 || u64(len(context)) || context || message
 ```
 
-`signature = Ed25519-Sign(signing_key, sig_input)`. Verification MUST use strict Ed25519 verification (rejecting non-canonical signatures and small-order keys). Verification success is a unit result; every failure is the same opaque error. A signature made under one `context` MUST NOT verify under another.
+`signature = Ed25519-Sign(signing_key, sig_input)`. Verification MUST use strict Ed25519 verification (rejecting non-canonical signatures and small-order keys). Verification success is a unit result; every failure is the same opaque error. A signature made under one `context` MUST NOT verify under another. The vectors list `signature_must_fail` holds signatures that a strict verifier refuses: `S` shifted by the group order, a small-order public key, and a small-order or non-canonical `R`.
 
 ## 6. Errors
 
