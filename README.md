@@ -88,7 +88,7 @@ You do not have to trust the authors.
 
 - `klyvren self-test` (or `klyvren.self_test()` in Python) checks your build against published test vectors, and prints the vector file's SHA-256.
 - `python tools/verify_vectors.py` re-checks the same vectors with different software (libsodium and Python's standard library), sharing no code with Klyvren.
-- [docs/FORMAT.md](docs/FORMAT.md) gives the exact bytes and algorithms. [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) says what is claimed and what is not. [docs/VERIFY.md](docs/VERIFY.md) walks through all of it.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) shows the parts and the data flow as diagrams. [docs/FORMAT.md](docs/FORMAT.md) gives the exact bytes and algorithms. [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) says what is claimed and what is not. [docs/VERIFY.md](docs/VERIFY.md) walks through all of it. [docs/LIMITS.md](docs/LIMITS.md) lists every limit and default, [docs/KEY_LIFECYCLE.md](docs/KEY_LIFECYCLE.md) follows keys from creation to destruction, and [docs/REVIEW_GUIDE.md](docs/REVIEW_GUIDE.md) is the starting point for a reviewer.
 
 ## Why it is hard to misuse
 
@@ -167,7 +167,7 @@ crates/
     src/files/        reading and writing files, key files, passphrase input
   klyvren-python/   Python package (PyO3 + maturin)
     src/functions/    the Python functions: sealing, signing, hashing
-docs/               FORMAT.md, THREAT_MODEL.md, VERIFY.md, PUBLISHING.md
+docs/               ARCHITECTURE.md, FORMAT.md, THREAT_MODEL.md, LIMITS.md, KEY_LIFECYCLE.md, REVIEW_GUIDE.md, VERIFY.md, PUBLISHING.md
 tools/              independent reference implementation and vector scripts
 scripts/check.sh    run every CI check locally
 ```

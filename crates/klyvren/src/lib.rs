@@ -31,6 +31,18 @@
 //! ```compile_fail
 //! use klyvren::random::fill_with_random_bytes;
 //! ```
+//!
+//! No exported function accepts a nonce from the caller; the functions that
+//! take one exist only inside `klyvren-core`, for the test vectors:
+//! ```compile_fail
+//! use klyvren::seal_with_key_and_nonce;
+//! ```
+//! ```compile_fail
+//! use klyvren_core::seal_with_key_and_nonce;
+//! ```
+//! ```compile_fail
+//! use klyvren::seal_with_params_and_nonce;
+//! ```
 #![forbid(unsafe_code)]
 
 pub use klyvren_core::constants;

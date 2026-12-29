@@ -26,6 +26,15 @@ Work toward alpha.3. Tracked in the 0.1.0-alpha.3 milestone on GitHub; this part
 - The weekly fuzz workflow failed to build because the fuzz tool defaulted to a target where the address sanitizer does not work. It now builds for the standard Linux target.
 - Dependabot now also watches the fuzz project's dependencies, and the release version check fails if `fuzz/Cargo.lock` names a different Klyvren version.
 
+### Cryptographic assurance (issue #9)
+- The format specification now matches the code on every point checked: algorithms, layout, sealing and opening steps, limits, key derivation and signature input, errors and key files. It also describes `parse_header`, says that the Argon2 limits apply when sealing, and that every open failure, including a refusal under the open policy, gives the same single error.
+- New adversarial tests: a blob cut short at every length, unknown version, suite and mode, a wrong start marker, a non-zero reserved field, Argon2 settings at and just outside each limit, the other mode, and an over-limit blob failing like a wrong passphrase.
+- New tests for randomness: 10,000 seals never repeat a nonce, and sealing fails if the random source fails. Documentation tests show that no exported function accepts a nonce.
+- A fourth fuzz target (`parse_header`), and `fuzz/regressions/`: hostile inputs that are replayed through the parsers and both open functions on every test run.
+- New documents: `docs/ARCHITECTURE.md` (diagrams), `docs/KEY_LIFECYCLE.md`, `docs/LIMITS.md` (every limit and default in one table) and `docs/REVIEW_GUIDE.md` (for outside reviewers).
+- The threat model now lists two things it does not claim: key commitment, and the timing of refusals. Each claim's "Checked by" entry names real tests.
+- `SECURITY.md` states which versions are supported and a disclosure timeline of at most 90 days.
+
 ## [0.1.0-alpha.2] - 2026-12-23
 
 A security-hardening release that follows an outside review of alpha.1. alpha.1 is yanked with this release, so new installs get the fixes. The file format is unchanged: blobs sealed by alpha.1 still open (see the passphrase note below).

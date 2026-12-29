@@ -15,6 +15,7 @@ Still open:
 
 - [ ] Outside reviewers have been invited to read `docs/FORMAT.md` and `docs/THREAT_MODEL.md` (see section 6 of the threat model).
 - [ ] Every release: `scripts/check.sh` passes, and so do the CI jobs `python`, `vectors` and `package`.
+- [ ] Every release: run the fuzz workflow (`gh workflow run fuzz.yml`) and read the result before tagging.
 
 ## Rust (crates.io)
 

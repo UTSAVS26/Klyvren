@@ -19,6 +19,12 @@ test = false
 doc = false
 
 [[bin]]
+name = "parse_header"
+path = "fuzz_targets/parse_header.rs"
+test = false
+doc = false
+
+[[bin]]
 name = "open_with_key"
 path = "fuzz_targets/open_with_key.rs"
 test = false
