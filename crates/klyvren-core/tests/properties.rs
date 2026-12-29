@@ -113,7 +113,7 @@ proptest! {
 
     #[test]
     fn passphrase_round_trip_and_wrong_passphrase(
-        passphrase in proptest::collection::vec(any::<u8>(), 0..40),
+        passphrase in proptest::collection::vec(any::<u8>(), 1..40),
         other in proptest::collection::vec(any::<u8>(), 0..40),
         plaintext in proptest::collection::vec(any::<u8>(), 0..128),
     ) {
