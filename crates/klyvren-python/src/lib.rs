@@ -20,13 +20,15 @@ use functions::sealing::{
     generate_key, open_with_key, open_with_passphrase, seal_with_key, seal_with_passphrase,
 };
 use functions::signing::{generate_signing_key, sign, verify, verifying_key_from_signing_key};
-use key_class::Key;
+use key_class::{Key, SigningKey, VerifyingKey};
 
 /// The compiled part of the `klyvren` package.
 #[pymodule]
 fn _klyvren(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("KlyvrenError", module.py().get_type::<KlyvrenError>())?;
     module.add_class::<Key>()?;
+    module.add_class::<SigningKey>()?;
+    module.add_class::<VerifyingKey>()?;
     module.add_function(wrap_pyfunction!(generate_key, module)?)?;
     module.add_function(wrap_pyfunction!(seal_with_key, module)?)?;
     module.add_function(wrap_pyfunction!(open_with_key, module)?)?;

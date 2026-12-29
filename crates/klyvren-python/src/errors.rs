@@ -7,7 +7,7 @@ use pyo3::exceptions::{PyException, PyValueError};
 use pyo3::prelude::*;
 
 create_exception!(
-    _klyvren,
+    klyvren,
     KlyvrenError,
     PyException,
     "Raised when an operation fails (wrong key, tampered data, bad signature). It never says why."

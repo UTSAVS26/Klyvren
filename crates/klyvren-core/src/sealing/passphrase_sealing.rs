@@ -13,7 +13,7 @@ use klyvren_format::constants::{
 use klyvren_format::{Header, PasswordParams, parse_blob};
 use zeroize::Zeroizing;
 
-use super::blob_sealing::{open_parsed_blob, seal_into_blob};
+use super::blob_sealing::{data_length_is_allowed, open_parsed_blob, seal_into_blob};
 use crate::constants::{
     KEY_SIZE_BYTES, OPEN_DEFAULT_MAX_ITERATIONS, OPEN_DEFAULT_MAX_LANES,
     OPEN_DEFAULT_MAX_MEMORY_KIB,
@@ -158,11 +158,15 @@ impl OpenPolicy {
 /// default [`PassphraseCost`].
 ///
 /// The passphrase bytes are used exactly as given, with no Unicode
-/// normalisation; normalise text (NFKC is recommended) before calling.
+/// normalisation; normalise text (NFKC is recommended, see
+/// [`normalise_passphrase`](crate::normalise_passphrase)) before calling.
 ///
 /// # Errors
 /// [`Error::OperationFailed`] if the random generator fails;
-/// [`Error::InvalidArgument`] if the plaintext is larger than 2^32 - 1 bytes.
+/// [`Error::InvalidArgument`] if the passphrase is empty or the plaintext is
+/// larger than 2^32 - 1 bytes. Both are checked before any Argon2 work.
+/// Opening still accepts a blob that an older version sealed with an empty
+/// passphrase.
 ///
 /// # Examples
 /// ```
@@ -202,6 +206,14 @@ pub(crate) fn seal_with_passphrase_and_cost_from(
     cost: PassphraseCost,
     fill_step: FillStep,
 ) -> Result<Vec<u8>, Error> {
+    // Cheap argument checks come first, so a refused call costs no Argon2 work.
+    if passphrase.is_empty() {
+        return Err(Error::InvalidArgument);
+    }
+    let plaintext_length = u64::try_from(plaintext.len()).map_err(|_| Error::InvalidArgument)?;
+    if !data_length_is_allowed(plaintext_length) {
+        return Err(Error::InvalidArgument);
+    }
     let params = PasswordParams::new(
         cost.memory_kib,
         cost.iterations,
@@ -367,9 +379,10 @@ mod tests {
     }
 
     #[test]
-    fn a_blob_with_weakened_header_is_rejected_on_open() {
-        // Build a blob whose header claims a too-cheap setting. Opening must
-        // refuse it without running Argon2 at that setting.
+    fn a_hand_built_blob_with_cheap_settings_does_not_open() {
+        // A blob with a zero tag fails authentication whatever its header says.
+        // That the Argon2 floor itself is enforced, before any Argon2 work, is
+        // tested in tests/weakened_header_refusal.rs.
         // PasswordParams::new refuses these settings, so write the header
         // bytes by hand: marker, version, suite, mode, then the Argon2 block,
         // the zero kem_len, the nonce and a tag-sized body.

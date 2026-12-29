@@ -5,9 +5,9 @@
 //! are visible to other programs and saved in shell history. It is typed at a
 //! prompt (hidden), or read from a file.
 
+use std::io::IsTerminal;
 use std::path::Path;
 
-use unicode_normalization::UnicodeNormalization;
 use zeroize::Zeroizing;
 
 use super::file_io::read_small_input;
@@ -42,15 +42,21 @@ pub fn read_passphrase(file: Option<&Path>, confirm: bool) -> Result<Zeroizing<V
 /// passphrase bytes; this step belongs to the command-line tool.
 pub fn normalise_passphrase(bytes: &[u8]) -> Zeroizing<Vec<u8>> {
     match std::str::from_utf8(bytes) {
-        Ok(text) => {
-            let normalised = Zeroizing::new(text.nfkc().collect::<String>());
-            Zeroizing::new(normalised.as_bytes().to_vec())
-        }
+        Ok(text) => klyvren_core::normalise_passphrase(text),
         Err(_) => Zeroizing::new(bytes.to_vec()),
     }
 }
 
 fn prompt(text: &str) -> Result<Zeroizing<String>, CliError> {
+    // With no terminal at all nobody can answer, so fail at once instead of waiting.
+    if !std::io::stdin().is_terminal()
+        && !std::io::stdout().is_terminal()
+        && !std::io::stderr().is_terminal()
+    {
+        return Err(CliError::file(
+            "could not read a passphrase from the terminal; there is no terminal, use --passphrase-file",
+        ));
+    }
     rpassword::prompt_password(text)
         .map(Zeroizing::new)
         .map_err(|_| CliError::file("could not read a passphrase from the terminal"))

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 //! `seal` and `open`.
 
+use std::io::IsTerminal;
+use std::path::Path;
+
 use klyvren_core::{
     Key, OpenPolicy, PassphraseCost, open_with_key, open_with_passphrase_and_policy, seal_with_key,
     seal_with_passphrase_and_cost,
@@ -8,7 +11,7 @@ use klyvren_core::{
 
 use crate::cli_args::{OpenArgs, SealArgs, SecretSource};
 use crate::cli_error::CliError;
-use crate::constants::KIB_PER_MIB;
+use crate::constants::{KIB_PER_MIB, STDIO_PATH_MARKER};
 use crate::files::{read_input, read_key, read_passphrase, write_output};
 
 /// Which way of supplying the secret the user chose.
@@ -18,14 +21,15 @@ enum Secret {
 }
 
 fn choose_secret(source: &SecretSource, confirm: bool) -> Result<Secret, CliError> {
-    match (&source.key_file, source.passphrase) {
+    let wants_passphrase = source.passphrase || source.passphrase_file.is_some();
+    match (&source.key_file, wants_passphrase) {
         (Some(path), false) => Ok(Secret::Key(read_key(path)?)),
         (None, true) => Ok(Secret::Passphrase(read_passphrase(
             source.passphrase_file.as_deref(),
             confirm,
         )?)),
         _ => Err(CliError::file(
-            "give exactly one of --key-file or --passphrase",
+            "give exactly one of --key-file, --passphrase or --passphrase-file",
         )),
     }
 }
@@ -48,7 +52,16 @@ pub fn seal(args: &SealArgs) -> Result<(), CliError> {
             seal_with_passphrase_and_cost(pass, &plaintext, args.context.as_bytes(), cost)?
         }
     };
+    if args.output.as_deref().is_none_or(is_standard_output) && std::io::stdout().is_terminal() {
+        return Err(CliError::file(
+            "refusing to write binary data to the terminal; use --output FILE or redirect standard output",
+        ));
+    }
     write_output(args.output.as_deref(), &blob, false)
+}
+
+fn is_standard_output(path: &Path) -> bool {
+    path.as_os_str() == STDIO_PATH_MARKER
 }
 
 /// `open`

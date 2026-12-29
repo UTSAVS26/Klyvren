@@ -49,18 +49,43 @@ def build():
         {"parent": hx(key), "label": hx(lbl), "output": hx(ref.derive_key(key, lbl))}
         for lbl in (b"a", b"database", b"x" * 255)
     ]
+    out["derive_key_must_fail"] = [
+        {"name": name, "parent": hx(key), "label": hx(lbl)}
+        for name, lbl in (("empty-label", b""), ("label-256-bytes", b"x" * 256))
+    ]
     seeds = [H("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"), bytes([5] * 32)]
     out["signatures"] = []
     for seed in seeds:
-        for ctx, msg in ((b"", b""), (b"ctx", b"message"), (b"release", bytes(range(200)))):
+        for ctx, msg in ((b"", b""), (b"ctx", b"message"), (b"release", bytes(range(200))),
+                         (b"long-context/" * 100, b"message")):
             out["signatures"].append({
                 "seed": hx(seed), "public": hx(ref.public_key(seed)),
                 "context": hx(ctx), "message": hx(msg), "signature": hx(ref.sign(seed, ctx, msg)),
             })
 
+    forger = bytes([5] * 32)
+    forger_public = ref.public_key(forger)
+    valid_signature = ref.sign(forger, b"ctx", b"message")
+    forgeries = [
+        ("s-plus-group-order", forger_public, ref.signature_with_group_order_added(valid_signature)),
+        ("identity-key-with-forged-signature", ref.IDENTITY_POINT, ref.IDENTITY_POINT + bytes(32)),
+        ("small-order-r-with-valid-equation", forger_public,
+         ref.signature_with_zero_nonce(forger, b"ctx", b"message", ref.IDENTITY_POINT)),
+        ("non-canonical-r-sign-bit-set", forger_public,
+         ref.signature_with_zero_nonce(forger, b"ctx", b"message", ref.IDENTITY_WITH_SIGN_BIT)),
+        ("non-canonical-r-unreduced-y", forger_public,
+         ref.signature_with_zero_nonce(forger, b"ctx", b"message", ref.IDENTITY_WITH_UNREDUCED_Y)),
+    ]
+    out["signature_must_fail"] = [
+        {"name": name, "public": hx(public), "context": hx(b"ctx"), "message": hx(b"message"),
+         "signature": hx(signature)}
+        for name, public, signature in forgeries
+    ]
+
     out["seal_key"] = []
     for name, ctx, pt in (("empty", b"", b""), ("basic", b"ctx", b"hello klyvren"),
-                          ("long", b"purpose/1", bytes(range(256)) * 4)):
+                          ("long", b"purpose/1", bytes(range(256)) * 4),
+                          ("long-context", b"purpose/long/" * 300, b"hello klyvren")):
         out["seal_key"].append({
             "name": name, "key": hx(key), "context": hx(ctx), "nonce": hx(nonce),
             "plaintext": hx(pt), "blob": hx(ref.seal_key(key, ctx, nonce, pt)),
@@ -70,6 +95,7 @@ def build():
     for name, kdf, pw, ctx, pt in (
         ("floor-settings", (19_456, 2, 1, salt), b"correct horse", b"ctx", b"hello klyvren"),
         ("default-settings", (65_536, 3, 1, salt), "pässwörd".encode(), b"", b""),
+        ("long-context", (19_456, 2, 1, salt), b"correct horse", b"purpose/long/" * 300, b"hello klyvren"),
     ):
         out["seal_passphrase"].append({
             "name": name, "passphrase": hx(pw), "memory_kib": kdf[0], "iterations": kdf[1],

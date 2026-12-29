@@ -13,7 +13,7 @@ A passphrase blob stores the Argon2id settings that were used. The work runs bef
 
 | Setting | Format floor | Format ceiling | Default when sealing | Default open policy | Change when sealing | Change when opening |
 |---|---|---|---|---|---|---|
-| Memory | 19,456 KiB (19 MiB) | 1,048,576 KiB (1 GiB) | 65,536 KiB (64 MiB) | 262,144 KiB (256 MiB) | Rust: `PassphraseCost.memory_kib`. Python: `memory_kib`. Command line: `--memory-mib` | Rust: `OpenPolicy.max_memory_kib`. Python: `max_memory_mib`. Command line: `--max-memory-mib` |
+| Memory | 19,456 KiB (19 MiB) | 1,048,576 KiB (1 GiB) | 65,536 KiB (64 MiB) | 262,144 KiB (256 MiB) | Rust: `PassphraseCost.memory_kib`. Python: `memory_mib`. Command line: `--memory-mib` | Rust: `OpenPolicy.max_memory_kib`. Python: `max_memory_mib`. Command line: `--max-memory-mib` |
 | Iterations | 2 | 100 | 3 | 10 | Rust: `PassphraseCost.iterations`. Python: `iterations`. Command line: `--iterations` | Rust: `OpenPolicy.max_iterations`. Python: `max_iterations`. Command line: `--max-iterations` |
 | Lanes | 1 | 16 | 1 | 4 | Rust: `PassphraseCost.lanes`. Python: `lanes`. Command line: `--lanes` | Rust: `OpenPolicy.max_lanes`. Python: `max_lanes`. Command line: `--max-lanes` |
 
@@ -33,8 +33,8 @@ Rules:
 | Input to `hash` | No limit | Command line `hash` reads the input in 64 KiB pieces and keeps only the running hash | Not applicable |
 | Bytes read by `inspect` | 64 bytes from the start of the file | Command line `inspect` reads the header and nonce only. The total size comes from the file's metadata, and is reported as not known for standard input | Cannot be changed |
 | Key, signature and passphrase files | 4096 bytes | Command line. A larger file is refused | Cannot be changed |
-| Context | No limit | Library and command line. The length is stored in 8 bytes (FORMAT.md section 3.1) | Not applicable |
-| Python | No separate limit | The Python functions take `bytes` and are bound only by the 2^32 - 1 limit and by memory | Not applicable |
+| Context | No limit | Library and command line. The context is not stored in the blob; only its length (8 bytes) is part of the authenticated data (FORMAT.md section 3.1) | Not applicable |
+| Python | No separate limit | The Python functions take `bytes` or `bytearray` and are bound only by the 2^32 - 1 limit and by memory | Not applicable |
 
 ## 3. Keys, labels and fixed sizes
 

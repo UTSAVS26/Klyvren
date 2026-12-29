@@ -7,7 +7,8 @@ Usage: check_release_version.py <tag>        for example: v0.1.0-alpha.2
 The tag must be "v" plus the Rust workspace version, and the Python package
 version must be the same version written the Python way (0.1.0-alpha.2 is
 0.1.0a2). The fuzz project has its own lock file, which must name the same
-version for the Klyvren crates it uses. Exits with 0 if everything matches, 1
+version for the Klyvren crates it uses. CHANGELOG.md must have a section
+heading for the version. Exits with 0 if everything matches, 1
 with a message if not.
 """
 import re
@@ -83,6 +84,12 @@ def main() -> int:
                 f"fuzz/Cargo.lock records {package_name} {locked_version}, "
                 f"not {rust_version}; run `cargo update --workspace` in fuzz/"
             )
+    changelog_heading = re.compile(rf"^## \[{re.escape(rust_version)}\]", re.M)
+    if not changelog_heading.search((ROOT / "CHANGELOG.md").read_text(encoding="utf-8")):
+        problems.append(
+            f"CHANGELOG.md has no '## [{rust_version}]' section; rename [Unreleased] "
+            "to the version heading before tagging"
+        )
     for problem in problems:
         print(f"error: {problem}")
     if not problems:

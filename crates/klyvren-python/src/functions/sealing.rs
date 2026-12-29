@@ -3,20 +3,23 @@
 
 use klyvren_core as core;
 use pyo3::prelude::*;
+use pyo3::pybacked::PyBackedBytes;
 use pyo3::types::PyBytes;
 use zeroize::Zeroizing;
 
-use crate::arguments::{key_from_argument, passphrase_from_argument, to_bytes};
+use crate::arguments::{
+    count_from_argument, key_from_argument, passphrase_from_argument, to_bytes,
+};
 use crate::errors::to_py_error;
+use crate::key_class::Key;
 
 /// Number of KiB in one MiB, for the memory settings.
 const KIB_PER_MIB: u32 = 1024;
 
-/// Create a new random 32-byte key.
+/// Create a new random `Key`.
 #[pyfunction]
-pub(crate) fn generate_key(py: Python<'_>) -> PyResult<Bound<'_, PyBytes>> {
-    let key = core::Key::generate().map_err(to_py_error)?;
-    Ok(to_bytes(py, key.as_bytes()))
+pub(crate) fn generate_key() -> PyResult<Key> {
+    Key::generate()
 }
 
 /// Encrypt and authenticate `plaintext` with a `key` (a `Key` or 32 bytes).
@@ -25,11 +28,12 @@ pub(crate) fn generate_key(py: Python<'_>) -> PyResult<Bound<'_, PyBytes>> {
 pub(crate) fn seal_with_key<'py>(
     py: Python<'py>,
     key: &Bound<'py, PyAny>,
-    plaintext: &[u8],
-    context: Option<&[u8]>,
+    plaintext: PyBackedBytes,
+    context: Option<PyBackedBytes>,
 ) -> PyResult<Bound<'py, PyBytes>> {
     let key = key_from_argument(key)?;
-    let context = context.unwrap_or_default();
+    let context: &[u8] = context.as_deref().unwrap_or_default();
+    let plaintext: &[u8] = &plaintext;
     let blob = py
         .detach(|| core::seal_with_key(&key, plaintext, context))
         .map_err(to_py_error)?;
@@ -47,11 +51,12 @@ pub(crate) fn seal_with_key<'py>(
 pub(crate) fn open_with_key<'py>(
     py: Python<'py>,
     key: &Bound<'py, PyAny>,
-    blob: &[u8],
-    context: Option<&[u8]>,
+    blob: PyBackedBytes,
+    context: Option<PyBackedBytes>,
 ) -> PyResult<Bound<'py, PyBytes>> {
     let key = key_from_argument(key)?;
-    let context = context.unwrap_or_default();
+    let context: &[u8] = context.as_deref().unwrap_or_default();
+    let blob: &[u8] = &blob;
     let plain = Zeroizing::new(
         py.detach(|| core::open_with_key(&key, blob, context))
             .map_err(to_py_error)?,
@@ -60,7 +65,8 @@ pub(crate) fn open_with_key<'py>(
 }
 
 /// Encrypt and authenticate `plaintext` with a key derived from `passphrase`
-/// (`str`, normalised to NFKC, or `bytes`, used exactly).
+/// (`str`, normalised to NFKC, or `bytes`, used exactly). An empty
+/// passphrase is refused with `ValueError`.
 ///
 /// `memory_mib`, `iterations` and `lanes` set the Argon2 cost; omit them for
 /// the defaults (64 MiB, 3 iterations, 1 lane). The Python interpreter keeps
@@ -70,13 +76,16 @@ pub(crate) fn open_with_key<'py>(
 pub(crate) fn seal_with_passphrase<'py>(
     py: Python<'py>,
     passphrase: &Bound<'py, PyAny>,
-    plaintext: &[u8],
-    context: Option<&[u8]>,
-    memory_mib: Option<u32>,
-    iterations: Option<u32>,
-    lanes: Option<u32>,
+    plaintext: PyBackedBytes,
+    context: Option<PyBackedBytes>,
+    memory_mib: Option<&Bound<'py, PyAny>>,
+    iterations: Option<&Bound<'py, PyAny>>,
+    lanes: Option<&Bound<'py, PyAny>>,
 ) -> PyResult<Bound<'py, PyBytes>> {
     let passphrase = passphrase_from_argument(passphrase)?;
+    let memory_mib = count_from_argument(memory_mib, "memory_mib")?;
+    let iterations = count_from_argument(iterations, "iterations")?;
+    let lanes = count_from_argument(lanes, "lanes")?;
     let defaults = core::PassphraseCost::default();
     let cost = core::PassphraseCost::new()
         .with_memory_kib(memory_mib.map_or(defaults.memory_kib, |mebibytes| {
@@ -84,7 +93,8 @@ pub(crate) fn seal_with_passphrase<'py>(
         }))
         .with_iterations(iterations.unwrap_or(defaults.iterations))
         .with_lanes(lanes.unwrap_or(defaults.lanes));
-    let context = context.unwrap_or_default();
+    let context: &[u8] = context.as_deref().unwrap_or_default();
+    let plaintext: &[u8] = &plaintext;
     let blob = py
         .detach(|| core::seal_with_passphrase_and_cost(&passphrase, plaintext, context, cost))
         .map_err(to_py_error)?;
@@ -108,13 +118,16 @@ pub(crate) fn seal_with_passphrase<'py>(
 pub(crate) fn open_with_passphrase<'py>(
     py: Python<'py>,
     passphrase: &Bound<'py, PyAny>,
-    blob: &[u8],
-    context: Option<&[u8]>,
-    max_memory_mib: Option<u32>,
-    max_iterations: Option<u32>,
-    max_lanes: Option<u32>,
+    blob: PyBackedBytes,
+    context: Option<PyBackedBytes>,
+    max_memory_mib: Option<&Bound<'py, PyAny>>,
+    max_iterations: Option<&Bound<'py, PyAny>>,
+    max_lanes: Option<&Bound<'py, PyAny>>,
 ) -> PyResult<Bound<'py, PyBytes>> {
     let passphrase = passphrase_from_argument(passphrase)?;
+    let max_memory_mib = count_from_argument(max_memory_mib, "max_memory_mib")?;
+    let max_iterations = count_from_argument(max_iterations, "max_iterations")?;
+    let max_lanes = count_from_argument(max_lanes, "max_lanes")?;
     let mut policy = core::OpenPolicy::default();
     if let Some(mebibytes) = max_memory_mib {
         policy.max_memory_kib = mebibytes.saturating_mul(KIB_PER_MIB);
@@ -125,7 +138,8 @@ pub(crate) fn open_with_passphrase<'py>(
     if let Some(lanes) = max_lanes {
         policy.max_lanes = lanes;
     }
-    let context = context.unwrap_or_default();
+    let context: &[u8] = context.as_deref().unwrap_or_default();
+    let blob: &[u8] = &blob;
     let plain = Zeroizing::new(
         py.detach(|| core::open_with_passphrase_and_policy(&passphrase, blob, context, policy))
             .map_err(to_py_error)?,

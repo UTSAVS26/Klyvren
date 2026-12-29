@@ -30,7 +30,7 @@ permissions:
 # actions/attest-build-provenance 4d101475d8b20a2381f78447822ac1eab6504dd8 v4.2.2
 # PyO3/maturin-action         e83996d129638aa358a18fbd1dfb82f0b0fb5d3b  v1.51.0
 # pypa/gh-action-pypi-publish 7245906fb61fa33a13554f9d5fb856fe61758086  v1.14.3
-# taiki-e/install-action      cb21635faa06ceaf680d847699fdb2eecaf38b39  v2.91.6
+# taiki-e/install-action      22bcfa50df7492e061fabef284e558f934ac863e  v2.91.9
 # rust-lang/crates-io-auth-action 3268eb413133e2960fa4ae0e963ca76380c54cd9 v1.0.6
 
 jobs:
@@ -101,9 +101,16 @@ jobs:
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
           working-directory: crates/klyvren-python
+          # Same version as tools/requirements-ci.txt; update both together.
+          maturin-version: "1.17.3"
           command: build
           args: --release --locked --out dist
           manylinux: auto
+          # Pinned by digest (quay.io/pypa/manylinux2014_x86_64, the image the
+          # action picks for "auto" on x86_64), so a moved tag cannot change the
+          # build environment. Used on Linux only. Dependabot does not update
+          # this digest; refresh it by hand when the image is updated on purpose.
+          container: quay.io/pypa/manylinux2014_x86_64@sha256:642f28f30ed41792fb450331a3be2e4b93df98146a61ca6b8cb3e56f2d98d413
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -138,6 +145,8 @@ jobs:
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
           working-directory: crates/klyvren-python
+          # Same version as tools/requirements-ci.txt; update both together.
+          maturin-version: "1.17.3"
           command: sdist
           # The output goes outside the crate folder. Inside it, maturin packs
           # its own half-written output file into the archive and never ends.
@@ -206,7 +215,7 @@ jobs:
         run: rustup toolchain install
       - uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
         with:
-          tool: cargo-cyclonedx
+          tool: cargo-cyclonedx@0.5.10
       - name: List every crate each Klyvren crate depends on (CycloneDX)
         run: |
           set -eu
@@ -265,10 +274,17 @@ jobs:
           persist-credentials: false
       - name: Install pinned toolchain
         run: rustup toolchain install
+      # Builds every crate from its packaged files before the token exists, so
+      # no build script or procedural macro of a dependency runs while the token
+      # is available. `cargo package --workspace` resolves the crates of this
+      # workspace against each other, so it works before any of them is published.
+      - name: Package and build every crate (no token is available yet)
+        run: cargo package --workspace --locked
       - id: auth
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+      # --no-verify: the build was already done above, without the token.
       - name: Publish the crates, dependencies first
-        run: cargo publish --workspace --locked
+        run: cargo publish --workspace --locked --no-verify
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
 
@@ -343,6 +359,11 @@ jobs:
           prerelease=""
           case "$version" in *-*) prerelease="--prerelease" ;; esac
           if gh release view "$TAG" >/dev/null 2>&1; then
+            is_draft="$(gh release view "$TAG" --json isDraft --jq .isDraft)"
+            if [ "$is_draft" != "true" ]; then
+              echo "::error::Release $TAG already exists and is published; it is not changed"
+              exit 1
+            fi
             gh release upload "$TAG" release/* --clobber
             gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
           else

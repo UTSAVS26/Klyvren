@@ -25,6 +25,8 @@ set -u
 
 REPOSITORY="UTSAVS26/Klyvren"
 CRATE_DOWNLOAD_ADDRESS="https://static.crates.io/crates"
+# Only files built by this workflow, from the tag of the version, are accepted.
+SIGNER_WORKFLOW="$REPOSITORY/.github/workflows/release.yml"
 
 if [ "$#" -ne 1 ]; then
   echo "usage: scripts/verify_release.sh VERSION   (for example 0.1.0-alpha.3)" >&2
@@ -165,7 +167,8 @@ if gh release download "v$version" --repo "$REPOSITORY" --dir "$release_folder" 
         fi
         ;;
     esac
-    if gh attestation verify "$release_file" --repo "$REPOSITORY" >"$temporary_folder/attestation.log" 2>&1; then
+    if gh attestation verify "$release_file" --repo "$REPOSITORY" \
+         --signer-workflow "$SIGNER_WORKFLOW" --source-ref "refs/tags/v$version" >"$temporary_folder/attestation.log" 2>&1; then
       echo "attested: $(basename "$release_file")"
     else
       echo "NOT attested: $(basename "$release_file")"
@@ -183,7 +186,8 @@ if gh release download "v$version" --repo "$REPOSITORY" --dir "$release_folder" 
     provenance_ok=0
     for release_file in "$release_folder"/*; do
       case "$release_file" in *.intoto.jsonl) continue ;; esac
-      if ! gh attestation verify "$release_file" --bundle "$provenance_file" --repo "$REPOSITORY" >"$temporary_folder/provenance.log" 2>&1; then
+      if ! gh attestation verify "$release_file" --bundle "$provenance_file" --repo "$REPOSITORY" \
+           --signer-workflow "$SIGNER_WORKFLOW" --source-ref "refs/tags/v$version" >"$temporary_folder/provenance.log" 2>&1; then
         echo "NOT in the provenance file: $(basename "$release_file")"
         tail -n 5 "$temporary_folder/provenance.log"
         provenance_ok=1
@@ -194,8 +198,21 @@ if gh release download "v$version" --repo "$REPOSITORY" --dir "$release_folder" 
     echo "this release has no provenance file (releases before 0.1.0-beta.1 have none)"
   fi
 
-  # SHA256SUMS lists every other file of the release.
+  # SHA256SUMS lists exactly the other files of the release (not itself, and not
+  # the provenance file, which is made after it) and every hash matches.
   if [ -f "$release_folder/SHA256SUMS" ]; then
+    listed_files="$(sed -E 's/^[0-9a-f]{64} [ *]//' "$release_folder/SHA256SUMS" | LC_ALL=C sort)"
+    present_files="$(cd "$release_folder" && for present_file in *; do
+        case "$present_file" in SHA256SUMS | *.intoto.jsonl) continue ;; esac
+        echo "$present_file"
+      done | LC_ALL=C sort)"
+    if [ "$listed_files" != "$present_files" ]; then
+      echo "SHA256SUMS does not list exactly the other release files"
+      diff <(echo "$listed_files") <(echo "$present_files") || true
+      record "SHA256SUMS lists exactly the release files" 1
+    else
+      record "SHA256SUMS lists exactly the release files" 0
+    fi
     if (cd "$release_folder" && sha256_check_command SHA256SUMS); then
       record "SHA256SUMS matches the release files" 0
     else
@@ -205,6 +222,29 @@ if gh release download "v$version" --repo "$REPOSITORY" --dir "$release_folder" 
     echo "the release has no SHA256SUMS file"
     record "SHA256SUMS matches the release files" 1
   fi
+
+  # The crates.io upload has no attestation. The PyPI files are compared with the
+  # attested files of the release instead: same names, same SHA-256.
+  pypi_compare_ok=0
+  if curl --fail --silent --show-error --location -o "$temporary_folder/pypi.json" \
+       "https://pypi.org/pypi/klyvren/$python_version/json"; then
+    pypi_files="$("$python_command" -c 'import json, sys; [print(item["digests"]["sha256"] + "  " + item["filename"]) for item in json.load(open(sys.argv[1]))["urls"]]' "$temporary_folder/pypi.json" | LC_ALL=C sort)"
+    attested_python_files="$(cd "$release_folder" && for python_file in *.whl *.tar.gz; do
+        [ -f "$python_file" ] && echo "$(hash_file "$python_file")  $python_file"
+      done | LC_ALL=C sort)"
+    if [ -n "$pypi_files" ] && [ "$pypi_files" = "$attested_python_files" ]; then
+      echo "PyPI files are the attested files:"
+      echo "$pypi_files"
+    else
+      echo "PyPI files differ from the attested release files"
+      diff <(echo "$pypi_files") <(echo "$attested_python_files") || true
+      pypi_compare_ok=1
+    fi
+  else
+    echo "could not read the file list of klyvren $python_version from PyPI"
+    pypi_compare_ok=1
+  fi
+  record "PyPI files are the attested release files" "$pypi_compare_ok"
   record "software bills of materials are valid" "$sbom_ok"
 
   case "$(uname -s)-$(uname -m)" in

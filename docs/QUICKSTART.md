@@ -8,7 +8,7 @@ Install first: see [INSTALL.md](INSTALL.md). Then run `klyvren self-test`.
 
 ## 1. Lock a file with a key
 
-A key is 32 random bytes in a file. Anyone who has the key can open the files it locks, so keep it somewhere safe and keep a backup. Nothing can recover a lost key.
+A key is 32 random bytes, stored in a small text file (`KLYVREN-KEY-V1` followed by the key in base64). Anyone who has the key can open the files it locks, so keep it somewhere safe and keep a backup. Nothing can recover a lost key.
 
 ```
 klyvren generate-key --output my.key
@@ -55,7 +55,7 @@ klyvren seal --passphrase --input notes.txt --output notes.sealed2
 klyvren open --passphrase --input notes.sealed2
 ```
 
-The program asks for the passphrase (twice when locking). Klyvren turns it into a key with Argon2id, which is deliberately slow and memory-hungry (about a quarter of a second and 64 MiB), so guessing is expensive. A long passphrase of several words is far stronger than a short one with symbols.
+The program asks for the passphrase (twice when locking). Klyvren turns it into a key with Argon2id, which is deliberately slow and memory-hungry (64 MiB, and about a quarter of a second to a second or more depending on the computer), so guessing is expensive. A long passphrase of several words is far stronger than a short one with symbols.
 
 **Python:** `klyvren.seal_with_passphrase("a long passphrase", data, b"notes")` and `klyvren.open_with_passphrase("a long passphrase", sealed, b"notes")`.
 
@@ -98,11 +98,11 @@ use klyvren::{SigningKey, sign, verify};
 
 let signing_key = SigningKey::generate()?;
 let public_key = signing_key.verifying_key();
-let signature = sign(&signing_key, b"release", b"the file")?;
-verify(&public_key, b"release", b"the file", &signature)?;
+let signature = sign(&signing_key, b"the file", b"release")?;
+verify(&public_key, b"the file", &signature, b"release")?;
 ```
 
-Rust takes the context before the data. Python takes it last.
+The data comes first and the context last, in Rust, Python and on the command line.
 
 ## 6. Hash a file and derive keys
 

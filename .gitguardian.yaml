@@ -3,7 +3,7 @@
 version: 2
 
 secret:
-  ignored-paths:
+  ignored_paths:
     # Published test vectors. Every key, seed, nonce and passphrase in this
     # file is made-up test data (for example the key 00 01 02 ... 1f and the
     # passphrase "correct horse"). None of it protects anything. The file is

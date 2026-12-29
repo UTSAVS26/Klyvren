@@ -4,6 +4,26 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed (breaking, before the 1.0 freeze)
+
+- Rust `sign` and `verify` now take the data first and the context last, like every other function and like Python and the command line: `sign(&key, message, context)` and `verify(&key, message, &signature, context)`.
+- Python keys are objects: `generate_key()` returns a `Key`, `generate_signing_key()` returns a `SigningKey` and a `VerifyingKey`, and `derive_key` always returns a `Key`. Raw 32 bytes are still accepted as input. Passing the wrong kind of key is a `TypeError`.
+- Python accepts `bytearray` wherever it accepts `bytes`; a number out of range or text with a lone surrogate is a `ValueError` (never `OverflowError` or `UnicodeEncodeError`); `KlyvrenError` reports the module `klyvren`.
+- Sealing with an empty passphrase is refused (`InvalidArgument`, `ValueError`, exit code 2). Opening an old blob sealed that way still works.
+- The command line prints `klyvren: invalid argument (...)` with exit code 2 for a value the library refuses, instead of `operation failed`; `--passphrase-file` no longer needs `--passphrase`; `seal` refuses to write binary data to a terminal; a passphrase prompt with no terminal fails at once; `hash` has `--check`.
+- The modules inside `klyvren-core` are private, `klyvren::constants` is no longer exported, and `SelfTestReport` and `SelfTestFailure` are `#[non_exhaustive]`.
+
+### Added
+
+- `normalise_passphrase` (Unicode NFKC for typed passphrases), and `parse_header`, `Header` and `PasswordParams` from the `klyvren` crate.
+- Python classes `SigningKey` and `VerifyingKey`.
+
+### Fixed
+
+- Sealing checks the plaintext size and the passphrase before running Argon2.
+- `derive_key` wipes its temporary copy of the derived key.
+- Release: the crates.io token is no longer present while dependencies build, maturin, the build image and `cargo-cyclonedx` are pinned, `verify_release.sh` checks the signer workflow, the tag, the `SHA256SUMS` list and the PyPI files, a published release is never rewritten, and a missing changelog section stops the release.
+
 - **Releases carry one provenance file**, `klyvren-VERSION.intoto.jsonl`, with the signed build attestation of every file of the release. `gh attestation verify FILE --bundle klyvren-VERSION.intoto.jsonl --repo UTSAVS26/Klyvren` checks a file against it without asking GitHub for the attestation, and `scripts/verify_release.sh` does this for every file. It is first made with the next release; 0.1.0-alpha.3 has none.
 - `docs/API.md` now documents `--passphrase-file` (for `seal` and `open`) and Python's `KlyvrenError`; a check of every command and option against the documents found nothing else missing.
 - New: `docs/DEVELOPMENT.md` (build, test and repository layout, moved out of the README).

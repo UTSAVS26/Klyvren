@@ -17,15 +17,16 @@ All three run the same vectors from `crates/klyvren-core/vectors/vectors.json` a
 ## 3. Check the vectors with different software
 `tools/verify_vectors.py` reads the vector file and re-checks every blob, hash, derived key and signature using only other software (PyNaCl, which wraps libsodium, and Python's standard library) and a short independent reference implementation in `tools/klyvren_reference.py`. It shares no code with Klyvren. It also checks that every `must_fail` blob is rejected.
 ```
-pip install pynacl
+pip install pynacl==1.6.2
 python tools/verify_vectors.py
 ```
 To regenerate the vectors and confirm the file in the repository is what the reference code produces: `python tools/generate_vectors.py && git diff --exit-code`.
 
 ## 4. Check where the release came from
 - The source is a signed git tag. `git verify-tag <tag>`.
-- Wheels and command-line binaries have build attestations: `gh attestation verify <file> --repo UTSAVS26/Klyvren`.
-- PyPI releases are published by trusted publishing from this repository's CI.
+- Every file of the GitHub release (programs, wheels, source archive, software bills of materials, `SHA256SUMS`) has a build attestation: `gh attestation verify <file> --repo UTSAVS26/Klyvren --signer-workflow UTSAVS26/Klyvren/.github/workflows/release.yml --source-ref refs/tags/v<version>`.
+- The upload to crates.io is not attested; only the GitHub files are. The crates.io source is compared with the tag by `scripts/verify_release.sh`, which checks the vectors file inside the published crate.
+- PyPI releases are published by trusted publishing from this repository's CI. The PyPI files are not attested on their own; `scripts/verify_release.sh` compares their names and SHA-256 with the attested files of the GitHub release.
 - `cargo build --locked` uses the committed `Cargo.lock`; `cargo deny check` and `cargo audit` show the dependency policy and known advisories.
 
 ## 5. Rebuild from source

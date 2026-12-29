@@ -38,8 +38,9 @@ def test_sha256_known_answer():
 
 def test_derive_key():
     parent = klyvren.generate_key()
-    assert klyvren.derive_key(parent, b"a") == klyvren.derive_key(parent, b"a")
-    assert klyvren.derive_key(parent, b"a") != klyvren.derive_key(parent, b"b")
+    first = klyvren.derive_key(parent, b"a").export()
+    assert first == klyvren.derive_key(parent, b"a").export()
+    assert first != klyvren.derive_key(parent, b"b").export()
     with pytest.raises(ValueError):
         klyvren.derive_key(parent, b"")
 
@@ -47,6 +48,7 @@ def test_derive_key():
 def test_sign_verify():
     secret, public = klyvren.generate_signing_key()
     assert klyvren.verifying_key_from_signing_key(secret) == public
+    assert secret.verifying_key() == public
     signature = klyvren.sign(secret, b"msg", b"ctx")
     assert klyvren.verify(public, b"msg", signature, b"ctx") is None
     with pytest.raises(klyvren.KlyvrenError):
@@ -75,11 +77,71 @@ def test_key_handle_is_opaque_and_interchangeable_with_bytes():
         klyvren.seal_with_key(12345, b"x")
 
 
-def test_derive_key_returns_the_type_it_was_given():
+def test_derive_key_always_returns_a_key():
     parent = klyvren.Key.generate()
     assert isinstance(klyvren.derive_key(parent, b"a"), klyvren.Key)
-    assert isinstance(klyvren.derive_key(parent.export(), b"a"), bytes)
-    assert klyvren.derive_key(parent, b"a").export() == klyvren.derive_key(parent.export(), b"a")
+    assert isinstance(klyvren.derive_key(parent.export(), b"a"), klyvren.Key)
+    assert klyvren.derive_key(parent, b"a").export() == klyvren.derive_key(parent.export(), b"a").export()
+
+
+def test_generators_return_typed_keys():
+    assert isinstance(klyvren.generate_key(), klyvren.Key)
+    signing_key, verifying_key = klyvren.generate_signing_key()
+    assert isinstance(signing_key, klyvren.SigningKey)
+    assert isinstance(verifying_key, klyvren.VerifyingKey)
+    assert repr(signing_key) == "SigningKey(..)"
+
+
+def test_the_wrong_kind_of_key_is_a_type_error():
+    secret, public = klyvren.generate_signing_key()
+    key = klyvren.generate_key()
+    with pytest.raises(TypeError):
+        klyvren.sign(public, b"msg")
+    with pytest.raises(TypeError):
+        klyvren.sign(key, b"msg")
+    with pytest.raises(TypeError):
+        klyvren.verify(secret, b"msg", bytes(64))
+    with pytest.raises(TypeError):
+        klyvren.seal_with_key(secret, b"msg")
+
+
+def test_keys_can_be_stored_and_loaded_as_bytes():
+    secret, public = klyvren.generate_signing_key()
+    loaded_secret = klyvren.SigningKey.from_bytes(secret.export())
+    loaded_public = klyvren.VerifyingKey.from_bytes(public.export())
+    signature = klyvren.sign(loaded_secret, b"msg")
+    assert klyvren.verify(loaded_public, b"msg", signature) is None
+
+
+def test_documented_exceptions_only():
+    with pytest.raises(ValueError):
+        klyvren.seal_with_passphrase(b"pw", b"x", memory_mib=-1)
+    with pytest.raises(ValueError):
+        klyvren.seal_with_passphrase(b"pw", b"x", iterations=2**40)
+    with pytest.raises(ValueError):
+        klyvren.seal_with_passphrase(b"pw", b"x", lanes=2**200)
+    with pytest.raises(TypeError):
+        klyvren.seal_with_passphrase(b"pw", b"x", lanes="1")
+    with pytest.raises(ValueError):
+        klyvren.seal_with_passphrase("\ud800", b"x")
+
+
+def test_an_empty_passphrase_is_refused_when_sealing():
+    with pytest.raises(ValueError):
+        klyvren.seal_with_passphrase(b"", b"x")
+    with pytest.raises(ValueError):
+        klyvren.seal_with_passphrase("", b"x")
+
+
+def test_bytearray_is_accepted_like_bytes():
+    key = klyvren.generate_key()
+    blob = klyvren.seal_with_key(key, bytearray(b"hello"), bytearray(b"ctx"))
+    assert klyvren.open_with_key(key, bytearray(blob), b"ctx") == b"hello"
+    assert klyvren.sha256(bytearray(b"abc")) == klyvren.sha256(b"abc")
+
+
+def test_the_error_class_reports_the_public_module():
+    assert klyvren.KlyvrenError.__module__ == "klyvren"
 
 
 def test_text_passphrases_are_normalised_but_bytes_are_exact():
@@ -178,5 +240,8 @@ def test_every_public_name_is_documented():
     for name in klyvren.__all__:
         documented = getattr(klyvren, name)
         assert (documented.__doc__ or "").strip(), f"klyvren.{name} has no documentation"
-    for method in ("generate", "from_bytes"):
-        assert (getattr(klyvren.Key, method).__doc__ or "").strip(), f"Key.{method} has no documentation"
+    for kind in (klyvren.Key, klyvren.SigningKey):
+        for method in ("generate", "from_bytes", "export"):
+            assert (getattr(kind, method).__doc__ or "").strip(), f"{kind.__name__}.{method} has no documentation"
+    for method in ("from_bytes", "export"):
+        assert (getattr(klyvren.VerifyingKey, method).__doc__ or "").strip()

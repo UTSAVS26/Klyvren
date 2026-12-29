@@ -12,7 +12,11 @@ pub fn hash(args: &HashArgs) -> Result<(), CliError> {
     let digest = sha256_reader(open_input(&args.input)?)
         .map_err(|_| CliError::file("could not read the input"))?;
     let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
-    println!("{hex}");
+    match &args.check {
+        None => println!("{hex}"),
+        Some(expected) if expected.trim().eq_ignore_ascii_case(&hex) => println!("hash matches"),
+        Some(_) => return Err(CliError::OperationFailed),
+    }
     Ok(())
 }
 

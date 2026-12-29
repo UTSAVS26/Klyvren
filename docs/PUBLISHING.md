@@ -17,6 +17,7 @@ Still open:
 - [ ] Every release: `scripts/check.sh` passes, and so do the CI jobs `python`, `vectors` and `package`.
 - [ ] Every release: run the fuzz workflow (`gh workflow run fuzz.yml`) and read the result before tagging.
 - [ ] Every release: the GitHub milestone with the same title as the version (for example `0.1.0-alpha.3`) exists, and every issue in it is closed or moved to a later milestone. The release workflow checks this first and stops if it is not so (`scripts/check_milestone.sh VERSION` runs the same check).
+- [ ] Every release: `CHANGELOG.md` has a `## [VERSION]` section (the `[Unreleased]` heading renamed) before the tag is created. The release workflow and `scripts/release_notes.sh` fail without it.
 - [ ] Every release: read the open results of the scan workflows (see "Scans" below) and the code scanning alerts in the Security tab.
 
 ## Rust (crates.io)
@@ -27,7 +28,7 @@ One-time setup:
 1. On crates.io, open each of the four crates (`klyvren-format`, `klyvren-core`, `klyvren`, `klyvren-cli`), go to Settings, Trusted Publishing, and add a GitHub publisher: owner `UTSAVS26`, repository `Klyvren`, workflow `release.yml`, environment `crates-io`.
 2. In the GitHub repository settings create an environment named `crates-io` and add the repository admin as a required reviewer. The `publish-crates` job then waits until that admin approves it.
 
-The job runs `cargo publish --workspace --locked`, which publishes in dependency order. The Python crate is not published to crates.io. A published version can be yanked but never deleted, so run the rehearsal first:
+The job first runs `cargo package --workspace --locked`, which builds every crate from its packaged files while no token exists, so no build script of a dependency runs with the token. Then it mints the token and runs `cargo publish --workspace --locked --no-verify`, which publishes in dependency order without building again. The Python crate is not published to crates.io. A published version can be yanked but never deleted, so run the rehearsal first:
 ```
 cargo publish --workspace --dry-run --locked    # publishes nothing
 ```
@@ -44,6 +45,8 @@ One-time setup:
 
 ## Cut the release
 
+First, a pull request renames the `[Unreleased]` heading of `CHANGELOG.md` to `[VERSION] - DATE` and is merged. Then tag the merged commit:
+
 ```
 git switch main && git pull --ff-only
 git tag -s v0.1.0-alpha.2 -m "Klyvren 0.1.0-alpha.2"   # signed tag
@@ -51,19 +54,23 @@ git push origin v0.1.0-alpha.2
 ```
 The `Release` workflow then does this, in order:
 
-1. **Gate.** The tag must be a signed annotated tag that GitHub verifies, on `main`, with passing CI. Its version must match `Cargo.toml` and `pyproject.toml`. The GitHub milestone titled like the version must have no open issues.
+1. **Gate.** The tag must be a signed annotated tag that GitHub verifies, on `main`, with passing CI. `scripts/check_release_version.py` checks that the tag matches the version in `Cargo.toml`, `pyproject.toml` and `klyvren/__init__.py`, that `fuzz/Cargo.lock` records the same version for `klyvren-core` and `klyvren-format`, and that `CHANGELOG.md` has a `## [VERSION]` section. The GitHub milestone titled like the version must have at least one closed issue and no open issue.
 2. **Build.** Wheels (Linux, macOS, Windows), a source distribution, the `klyvren` program and a software bill of materials for each crate. Each wheel and program is run once before it is attested, and every file gets a build attestation.
 3. **crates.io.** Waits for an admin to approve the `crates-io` environment, then publishes the crates.
 4. **PyPI.** Starts only after step 3 worked, waits for an admin to approve the `pypi` environment, then uploads.
 5. **Draft release.** Makes a draft GitHub release for the tag with the programs (`klyvren-linux-x86_64`, `klyvren-macos-arm64`, `klyvren-windows-x86_64.exe`), the wheels, the source distribution, the software bills of materials, `SHA256SUMS` (with its own attestation) and the release notes. The notes are the matching section of `CHANGELOG.md`, the issues closed in the milestone, and how to check the files (`scripts/release_notes.sh VERSION` writes them).
 
-If a step fails, fix the cause and re-run the failed jobs from the Actions page. The PyPI upload and the draft release can be run again safely; the crates.io upload cannot publish the same version twice, so if it published only some crates, publish the rest by hand (see the manual fallback above) and re-run the later jobs.
+If a step fails, fix the cause and re-run the failed jobs from the Actions page. The PyPI upload can be run again safely. The draft release job can be run again while the release is still a draft: it replaces the files and notes of the draft. It fails if a published release for the tag exists, and never changes it.
 
-Finally: open the draft release on the Releases page, read it, and publish it. Before that, move the `CHANGELOG.md` entry from "unreleased" to the release date in a pull request.
+The crates.io upload cannot publish the same version twice. If it published only some crates, `publish-pypi` and `draft-release` do not start, and re-running `publish-crates` fails on the crates that exist. Two ways forward:
+- Recommended: yank the published crates (`cargo yank --version VERSION CRATE`), fix the cause, and release the next version with a new tag.
+- Manual: publish the missing crates by hand from a clean checkout of the tagged commit, in dependency order (`cargo publish --locked -p klyvren-format`, then `klyvren-core`, `klyvren`, `klyvren-cli`, skipping those already published), then download the wheels and source archive of the run (`gh run download RUN_NUMBER --pattern 'wheels-*' --pattern sdist`) and upload them with `twine` using a short-lived PyPI token limited to the project, revoked afterwards. The workflow cannot finish this release on its own, because its later jobs require `publish-crates` to have succeeded; the draft release must then be made by hand, so prefer the yank path.
+
+Finally: open the draft release on the Releases page, read it, and publish it.
 
 ## After publishing
 
-- Run `scripts/verify_release.sh VERSION` (for example `scripts/verify_release.sh 0.1.0-alpha.3`). It installs the release from crates.io and PyPI in clean temporary folders, runs `self-test` on both, compares the vectors hash with the file inside the published crate, checks the build attestation of every program of the GitHub release and that every software bill of materials is a CycloneDX file, and runs the program for your system. It needs `gh` signed in. It must print `Release VERSION verified.` Run it again on another system to check that system's program.
+- Run `scripts/verify_release.sh VERSION` (for example `scripts/verify_release.sh 0.1.0-alpha.3`). It installs the release from crates.io and PyPI in clean temporary folders, runs `self-test` on both, compares the vectors hash with the file inside the published crate, checks the build attestation of every file of the GitHub release (made by `release.yml` from the tag of the version), that `SHA256SUMS` lists exactly the other files, that the PyPI files are the attested files, and that every software bill of materials is a CycloneDX file, and runs the program for your system. It needs `gh` signed in. It must print `Release VERSION verified.` Run it again on another system to check that system's program.
 - Check the three install commands from the README on a clean machine: `cargo add klyvren`, `pip install klyvren`, and `cargo install klyvren-cli`. While the only published version is a pre-release, plain `pip install klyvren` installs it; once a stable version exists, pre-releases need `pip install --pre klyvren`.
 - Run `klyvren self-test` and `python tools/verify_vectors.py` against the published versions.
 

@@ -45,7 +45,7 @@ The cost is set by Argon2, not by the data. The data here is one byte. The time 
 
 What this means:
 
-- **Opening costs the same as sealing.** Whoever guesses a passphrase pays the same time and memory for each guess as you pay to open the file. The default (about a quarter of a second and 64 MiB) is what each guess costs an attacker on one core, before any speed-up from specialised hardware.
+- **Opening costs the same as sealing.** Whoever guesses a passphrase pays the same time and memory for each guess as you pay to open the file. The default (64 MiB, and a time that depends on the computer: about a quarter of a second on a fast one) is what each guess costs an attacker on one core, before any speed-up from specialised hardware.
 - **Memory is the Argon2 memory plus about 9 MiB** for the program itself.
 - **More passes and more lanes** raise the time and, for lanes, use more cores. The format limits them (2 to 100 passes, 1 to 16 lanes) and [LIMITS.md](LIMITS.md) lists every limit.
 - **What the open policy protects.** A blob that asks for more than the policy allows (default 256 MiB, 10 passes, 4 lanes) is refused before Argon2 runs. A refusal costs almost nothing, while a blob that fits the policy costs up to about a second and 265 MiB.

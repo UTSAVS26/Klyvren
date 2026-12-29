@@ -8,7 +8,7 @@
 #
 # The notes hold the matching section of CHANGELOG.md, the list of issues
 # closed in the GitHub milestone with the same title as the version, and how to
-# check the files. Needs `gh` signed in. The repository comes from
+# check the files. Fails if CHANGELOG.md has no section for the version. Needs `gh` signed in. The repository comes from
 # GITHUB_REPOSITORY.
 
 set -eu
@@ -40,10 +40,12 @@ section="$(awk -v version="$version" '
   }
   printing { print }
 ' "$changelog")"
-if [ -n "$section" ]; then
-  echo "$section"
-  echo
+if [ -z "$section" ]; then
+  echo "error: CHANGELOG.md has no '## [$version]' section with content. Rename [Unreleased] to the version heading before tagging." >&2
+  exit 1
 fi
+echo "$section"
+echo
 
 milestone_number="$(gh api "repos/$repository/milestones?state=all&per_page=100" \
   --jq ".[] | select(.title == \"$version\") | .number")"

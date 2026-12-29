@@ -100,10 +100,10 @@ proptest! {
         other in proptest::collection::vec(any::<u8>(), 0..32),
     ) {
         let key = SigningKey::from_bytes(seed);
-        let signature = sign(&key, &context, &message).unwrap();
-        prop_assert!(verify(&key.verifying_key(), &context, &message, &signature).is_ok());
+        let signature = sign(&key, &message, &context).unwrap();
+        prop_assert!(verify(&key.verifying_key(), &message, &signature, &context).is_ok());
         prop_assume!(context != other);
-        prop_assert!(verify(&key.verifying_key(), &other, &message, &signature).is_err());
+        prop_assert!(verify(&key.verifying_key(), &message, &signature, &other).is_err());
     }
 }
 
@@ -113,7 +113,7 @@ proptest! {
 
     #[test]
     fn passphrase_round_trip_and_wrong_passphrase(
-        passphrase in proptest::collection::vec(any::<u8>(), 0..40),
+        passphrase in proptest::collection::vec(any::<u8>(), 1..40),
         other in proptest::collection::vec(any::<u8>(), 0..40),
         plaintext in proptest::collection::vec(any::<u8>(), 0..128),
     ) {

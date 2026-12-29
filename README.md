@@ -109,8 +109,8 @@ let sealed = klyvren::seal_with_passphrase(b"a long passphrase", b"data", b"note
 let data = klyvren::open_with_passphrase(b"a long passphrase", &sealed, b"notes")?;
 
 let signing_key = SigningKey::generate()?;
-let signature = sign(&signing_key, b"release", b"the file")?;
-verify(&signing_key.verifying_key(), b"release", b"the file", &signature)?;
+let signature = sign(&signing_key, b"the file", b"release")?;
+verify(&signing_key.verifying_key(), b"the file", &signature, b"release")?;
 ```
 
 </details>

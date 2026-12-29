@@ -16,6 +16,7 @@ use klyvren_format::PasswordParams;
 use serde_json::Value;
 
 use crate::constants::{KEY_SIZE_BYTES, SIGNING_KEY_SIZE_BYTES};
+use crate::error::Error;
 use crate::hashing::sha256;
 use crate::keys::Key;
 use crate::keys::derive_key;
@@ -28,6 +29,7 @@ const VECTORS_JSON: &str = include_str!("../vectors/vectors.json");
 
 /// What a successful self-test reports.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct SelfTestReport {
     /// How many individual checks passed.
     pub checks_passed: usize,
@@ -38,6 +40,7 @@ pub struct SelfTestReport {
 /// A self-test check that did not pass. This is the one place where Klyvren
 /// names the failing step, because no secret data is involved.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct SelfTestFailure {
     /// Which check failed.
     pub description: String,
@@ -77,6 +80,8 @@ pub fn run_self_test() -> Outcome<SelfTestReport> {
     check_sha256(&vectors, &mut passed)?;
     check_derive_key(&vectors, &mut passed)?;
     check_signatures(&vectors, &mut passed)?;
+    check_signature_must_fail(&vectors, &mut passed)?;
+    check_derive_key_must_fail(&vectors, &mut passed)?;
     check_seal_key(&vectors, &mut passed)?;
     check_seal_passphrase(&vectors, &mut passed)?;
     check_must_fail(&vectors, &mut passed)?;
@@ -176,6 +181,34 @@ fn check_derive_key(vectors: &Value, passed: &mut usize) -> Outcome<()> {
     Ok(())
 }
 
+fn check_derive_key_must_fail(vectors: &Value, passed: &mut usize) -> Outcome<()> {
+    for item in list(vectors, "derive_key_must_fail")? {
+        let parent = Key::from_bytes(array::<KEY_SIZE_BYTES>(item, "parent")?);
+        let refused = matches!(
+            derive_key(&parent, &bytes(item, "label")?),
+            Err(Error::InvalidArgument)
+        );
+        expect(refused, passed, "derive_key refuses a bad label")?;
+    }
+    Ok(())
+}
+
+fn check_signature_must_fail(vectors: &Value, passed: &mut usize) -> Outcome<()> {
+    for item in list(vectors, "signature_must_fail")? {
+        let public = VerifyingKey::from_bytes(array(item, "public")?);
+        let signature = Signature::from_bytes(array(item, "signature")?);
+        let refused = verify(
+            &public,
+            &bytes(item, "message")?,
+            &signature,
+            &bytes(item, "context")?,
+        )
+        .is_err();
+        expect(refused, passed, "ed25519 refuses a forged signature")?;
+    }
+    Ok(())
+}
+
 fn check_signatures(vectors: &Value, passed: &mut usize) -> Outcome<()> {
     for item in list(vectors, "signatures")? {
         let seed = SigningKey::from_bytes(array::<SIGNING_KEY_SIZE_BYTES>(item, "seed")?);
@@ -188,21 +221,21 @@ fn check_signatures(vectors: &Value, passed: &mut usize) -> Outcome<()> {
             passed,
             "ed25519 public key from seed",
         )?;
-        let made = sign(&seed, &context, &message);
+        let made = sign(&seed, &message, &context);
         expect(
             made.is_ok_and(|s| s == expected),
             passed,
             "ed25519 signature bytes",
         )?;
         expect(
-            verify(&public, &context, &message, &expected).is_ok(),
+            verify(&public, &message, &expected, &context).is_ok(),
             passed,
             "ed25519 verify",
         )?;
         let mut other_context = context.clone();
         other_context.push(b'x');
         expect(
-            verify(&public, &other_context, &message, &expected).is_err(),
+            verify(&public, &message, &expected, &other_context).is_err(),
             passed,
             "ed25519 rejects another context",
         )?;
