@@ -37,6 +37,8 @@ There is no bug bounty yet, because there is no funding. We will credit you, and
 
 ## Supported versions
 
+The same policy is in the README, under "Which versions are supported".
+
 While the project is pre-1.0, two things are supported: the latest published pre-release, and the `main` branch. Fixes land on `main` first and are released as a new pre-release.
 
 Yanked versions and older pre-releases get no fixes. A yanked version is withdrawn because it has a known problem; moving to the latest pre-release is the remedy.

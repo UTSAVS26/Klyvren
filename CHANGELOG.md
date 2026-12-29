@@ -54,6 +54,12 @@ Work toward alpha.3. Tracked in the 0.1.0-alpha.3 milestone on GitHub; this part
 - **Runnable examples**, each run in continuous integration (and by `scripts/check.sh`) with `scripts/run_examples.sh`: Rust (`crates/klyvren/examples/`), Python (`examples/python/`) and the command line (`examples/command_line/`). Every example makes a new file with random contents and a random length each time it runs, and tests that; give it a file name to test your own file instead.
 - Every public Rust item is documented (`missing_docs` is denied in all library crates), and a Python test now fails if any public name has no documentation.
 
+### Supply chain, release automation and scans (issue #13)
+- **A release is harder to get wrong.** The release workflow stops at the start if the release's GitHub milestone still has open issues. The PyPI upload waits for the crates.io upload, so a release cannot end up on PyPI alone, and it can be run again safely. The workflow ends by making a draft GitHub release with the programs, wheels, source archive, software bills of materials, a `SHA256SUMS` file and notes that list the issues closed in the milestone; a maintainer reads it and publishes it.
+- **Software bills of materials and `SHA256SUMS` now have build attestations**, and `scripts/verify_release.sh` checks them and the sums.
+- **Automatic scans:** CodeQL (Rust, Python and GitHub Actions), dependency review on pull requests, OpenSSF Scorecard, `actionlint` and `zizmor` on the workflow files, `cargo-semver-checks` (informational until the API freeze), a coverage report and weekly mutation testing of the format and core crates. None is a required check yet.
+- Three small findings in the existing workflows were fixed (values from earlier steps are now passed through environment variables instead of being written into shell commands).
+
 ## [0.1.0-alpha.2] - 2026-12-23
 
 A security-hardening release that follows an outside review of alpha.1. alpha.1 is yanked with this release, so new installs get the fixes. The file format is unchanged: blobs sealed by alpha.1 still open (see the passphrase note below).
