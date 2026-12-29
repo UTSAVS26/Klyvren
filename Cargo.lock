@@ -623,7 +623,7 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "klyvren"
-version = "0.1.0-alpha.3"
+version = "0.1.0-beta.1"
 dependencies = [
  "klyvren-core",
  "klyvren-format",
@@ -631,7 +631,7 @@ dependencies = [
 
 [[package]]
 name = "klyvren-cli"
-version = "0.1.0-alpha.3"
+version = "0.1.0-beta.1"
 dependencies = [
  "base64",
  "clap",
@@ -644,7 +644,7 @@ dependencies = [
 
 [[package]]
 name = "klyvren-core"
-version = "0.1.0-alpha.3"
+version = "0.1.0-beta.1"
 dependencies = [
  "argon2",
  "chacha20poly1305",
@@ -663,14 +663,14 @@ dependencies = [
 
 [[package]]
 name = "klyvren-format"
-version = "0.1.0-alpha.3"
+version = "0.1.0-beta.1"
 dependencies = [
  "proptest",
 ]
 
 [[package]]
 name = "klyvren-python"
-version = "0.1.0-alpha.3"
+version = "0.1.0-beta.1"
 dependencies = [
  "klyvren-core",
  "pyo3",

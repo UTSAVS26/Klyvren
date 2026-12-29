@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.1.0-beta.1] - 2026-12-29
+
+The public interface is settled before the 1.0 freeze: argument order, typed Python keys, command-line errors and the exported surface were corrected after an outside-style review of the cryptography, the interfaces and the release process. The file format is unchanged; the test vectors gain more cases (207 checks).
+
 ### Changed (breaking, before the 1.0 freeze)
 
 - Rust `sign` and `verify` now take the data first and the context last, like every other function and like Python and the command line: `sign(&key, message, context)` and `verify(&key, message, &signature, context)`.
@@ -24,7 +28,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - `derive_key` wipes its temporary copy of the derived key.
 - Release: the crates.io token is no longer present while dependencies build, maturin, the build image and `cargo-cyclonedx` are pinned, `verify_release.sh` checks the signer workflow, the tag, the `SHA256SUMS` list and the PyPI files, a published release is never rewritten, and a missing changelog section stops the release.
 
-- **Releases carry one provenance file**, `klyvren-VERSION.intoto.jsonl`, with the signed build attestation of every file of the release. `gh attestation verify FILE --bundle klyvren-VERSION.intoto.jsonl --repo UTSAVS26/Klyvren` checks a file against it without asking GitHub for the attestation, and `scripts/verify_release.sh` does this for every file. It is first made with the next release; 0.1.0-alpha.3 has none.
+### Release and documentation
+
+- **Releases carry one provenance file**, `klyvren-VERSION.intoto.jsonl`, with the signed build attestation of every file of the release. `gh attestation verify FILE --bundle klyvren-VERSION.intoto.jsonl --repo UTSAVS26/Klyvren` checks a file against it without asking GitHub for the attestation, and `scripts/verify_release.sh` does this for every file. It is first made with 0.1.0-beta.1; 0.1.0-alpha.3 has none.
 - `docs/API.md` now documents `--passphrase-file` (for `seal` and `open`) and Python's `KlyvrenError`; a check of every command and option against the documents found nothing else missing.
 - New: `docs/DEVELOPMENT.md` (build, test and repository layout, moved out of the README).
 
