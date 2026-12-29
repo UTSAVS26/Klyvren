@@ -53,5 +53,6 @@ Finally: create a GitHub release from the tag, attach the binaries from the work
 
 ## After publishing
 
+- Run `scripts/verify_release.sh VERSION` (for example `scripts/verify_release.sh 0.1.0-alpha.3`). It installs the release from crates.io and PyPI in clean temporary folders, runs `self-test` on both, compares the vectors hash with the file inside the published crate, checks the build attestation of every program of the GitHub release and that every software bill of materials is a CycloneDX file, and runs the program for your system. It needs `gh` signed in. It must print `Release VERSION verified.` Run it again on another system to check that system's program.
 - Check the three install commands from the README on a clean machine: `cargo add klyvren`, `pip install klyvren`, and `cargo install klyvren-cli`. While the only published version is a pre-release, plain `pip install klyvren` installs it; once a stable version exists, pre-releases need `pip install --pre klyvren`.
 - Run `klyvren self-test` and `python tools/verify_vectors.py` against the published versions.

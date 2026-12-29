@@ -42,6 +42,13 @@ Work toward alpha.3. Tracked in the 0.1.0-alpha.3 milestone on GitHub; this part
 - New documents: `docs/API.md` (the same operations in Rust, Python and the command line, defaults, exit codes, what is printed on failure), `docs/COMPATIBILITY.md`, `docs/STABILITY.md` (what is promised from 1.0.0 and how something is retired) and `docs/ROADMAP.md` (what 1.0.0 contains and does not, with the release gates).
 - The README says what Klyvren is for and what it is not for, and what happens when a key or passphrase is lost; the threat model lists a lost key as a non-goal.
 
+### Production-grade testing (issue #11)
+- **Real-world files.** New command-line tests seal and open an empty file, a one-byte file, a file with every byte value, and files whose names have spaces, accents, Japanese, Cyrillic or emoji; a context in Cyrillic must match exactly. A 100 MiB round trip runs as a slow test (`cargo test --workspace --release -- --ignored`) in its own `slow tests` job in continuous integration.
+- **Concurrency.** Eight threads seal and open with one shared key and with passphrases, and no nonce repeats. Eight programs sealing to one output path at the same moment leave exactly one whole file, and the others are refused with exit code 3 and leave nothing behind.
+- **Speed and memory** are recorded in `docs/PERFORMANCE.md`, with `tools/measure_performance.py` to repeat the measurement.
+- **The source package is installed and tested.** The `sdist` job now also installs the source package into a clean virtual environment and runs the Python tests from outside the source tree.
+- **`scripts/verify_release.sh VERSION`** installs a published release from crates.io and PyPI in clean temporary folders, runs `self-test`, compares the vectors hash with the published file, checks the build attestation of every release program and that the software bills of materials are valid, and runs the program for the current system. It was run against 0.1.0-alpha.2 and passes.
+
 ## [0.1.0-alpha.2] - 2026-12-23
 
 A security-hardening release that follows an outside review of alpha.1. alpha.1 is yanked with this release, so new installs get the fixes. The file format is unchanged: blobs sealed by alpha.1 still open (see the passphrase note below).
