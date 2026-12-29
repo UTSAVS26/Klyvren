@@ -37,4 +37,19 @@ There is no bug bounty yet, because there is no funding. We will credit you, and
 
 ## Supported versions
 
-Only the latest commit on `main` is supported while the project is pre-1.0.
+While the project is pre-1.0, two things are supported: the latest published pre-release, and the `main` branch. Fixes land on `main` first and are released as a new pre-release.
+
+Yanked versions and older pre-releases get no fixes. A yanked version is withdrawn because it has a known problem; moving to the latest pre-release is the remedy.
+
+## Disclosure timeline
+
+Disclosure is coordinated. The steps and the limits on time are:
+
+1. **Report.** A private report is acknowledged within the time in the table above.
+2. **Assessment.** The report is confirmed or answered, with a severity, within the same acknowledgement time or soon after.
+3. **Fix.** The fix target is the number of days in the table for the severity.
+4. **Release and advisory.** A fixed version is released, and an advisory is published that credits the reporter unless the reporter prefers not to be named.
+5. **Maximum time to publication.** The report becomes public no later than 90 days after it was received, whether or not a fix has been released. If a fixed version is released earlier, the advisory is published at that time, or on a date agreed with the reporter.
+6. **Exception.** If a fix needs more than 90 days, the maintainer and the reporter agree a new date in writing before the 90 days end. Without an agreement, the 90-day date stands.
+
+A report that is already public, or is being actively exploited, is handled on a shorter schedule.

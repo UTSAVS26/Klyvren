@@ -51,7 +51,7 @@ last    16     tag
 The **header** is every byte from offset 0 up to and including the kem field (everything before the nonce). Minimum blob length: key mode 49 bytes, passphrase mode 77 bytes.
 
 ### 3.1 Sealing
-1. Generate a fresh 24-byte nonce from the OS CSPRNG. **No API accepts a nonce from the caller.**
+1. Generate a fresh 24-byte nonce from the OS CSPRNG. **No sealing API accepts a nonce from the caller.** (`klyvren_format::build_blob` takes a nonce, but it only assembles bytes; it is not a sealing function.)
 2. Build the header as above.
 3. `aad = header || u64(len(context)) || context`.
 4. `ciphertext || tag = XChaCha20-Poly1305-Encrypt(key, nonce, aad, plaintext)`.
@@ -64,13 +64,17 @@ Passphrase mode: generate a 16-byte random salt, choose `m_cost`, `t_cost`, `p_c
 
 Default parameters: `m_cost = 65536` (64 MiB), `t_cost = 3`, `p_cost = 1`.
 
+The limits in section 3.3 also apply when sealing: a cost outside them is refused before any work is done, with the invalid-argument error of section 6 (it depends on no secret).
+
 ### 3.2 Opening
 1. Parse the header. Reject unless: magic matches, version = 1, suite = 1, mode is 1 or 2, `kem_len` = 0, and the blob is at least the minimum length.
 2. Mode 2 only: enforce the parameter limits below, then derive the key.
 3. `aad` as in 3.1, then decrypt and verify the tag.
-4. Any failure at any step returns **the same single opaque error** (section 6). Do not distinguish them in the return value, the error text, or the exit code.
+4. Any failure at any step returns **the same single opaque error** (section 6). Do not distinguish them in the return value, the error text, or the exit code. This includes a refusal under the caller's open policy (section 3.3) and a ciphertext above the size limit (section 3.4).
 
-### 3.3 Passphrase parameter limits (enforced when opening)
+Reading only the front of a blob: the header and the nonce can be read and checked without the rest of the blob (`parse_header` in the reference implementation). It applies every header check of step 1 and the limits of step 2, and requires a full nonce, but it does not look at the ciphertext or the tag, so a blob cut off right after the nonce passes it. It authenticates nothing; the command-line `inspect` command uses it.
+
+### 3.3 Passphrase parameter limits (enforced when opening and when sealing)
 
 | Parameter | Floor | Ceiling |
 |---|---|---|
@@ -78,9 +82,9 @@ Default parameters: `m_cost = 65536` (64 MiB), `t_cost = 3`, `p_cost = 1`.
 | `t_cost` | 2 | 100 |
 | `p_cost` | 1 | 16 |
 
-Blobs below the floor are rejected, so a tampered header cannot make a passphrase cheap to guess. Blobs above the ceiling are rejected, so a tampered header cannot make an implementation allocate unbounded memory. `m_cost` MUST be at least `8 * p_cost`, as Argon2 requires.
+Blobs below the floor are rejected, so a tampered header cannot make a passphrase cheap to guess. Blobs above the ceiling are rejected, so a tampered header cannot make an implementation allocate unbounded memory. `m_cost` MUST be at least `8 * p_cost`, as Argon2 requires. With the floor and ceiling above this can never fail on its own (the largest `8 * p_cost` is 128, far below the smallest `m_cost`), so a test cannot reach it; the reference implementation checks it anyway so the rule still holds if the limits change.
 
-These are the limits of the format. Because the work is done before the blob can be authenticated, an implementation SHOULD also let the caller set a lower ceiling and use a conservative default. The Klyvren library defaults to 256 MiB, 10 iterations and 4 lanes (`OpenPolicy`); this is a policy of the implementation, not part of the format.
+These are the limits of the format. Because the work is done before the blob can be authenticated, an implementation SHOULD also let the caller set a lower ceiling and use a conservative default. The Klyvren library defaults to 256 MiB, 10 iterations and 4 lanes (`OpenPolicy`); this is a policy of the implementation, not part of the format. [LIMITS.md](LIMITS.md) lists every limit and default and the option that changes each one.
 
 ### 3.4 Size limit
 The plaintext MUST be at most 2^32 - 1 bytes in version 1. Implementations MUST enforce this when opening as well as when sealing: a blob whose ciphertext is longer than that is rejected.
@@ -100,11 +104,15 @@ The reference implementation (`klyvren-format`) uses longer names than the byte-
 | salt (16 bytes) | `PASSWORD_SALT_SIZE_BYTES` |
 | `kem_len` field (2 bytes) | `RESERVED_HYBRID_FIELD_LENGTH_SIZE_BYTES` |
 | context length prefix (8 bytes) | `CONTEXT_LENGTH_PREFIX_SIZE_BYTES` |
-| `m_cost` | `memory_kib`, limits `ARGON2_MIN_MEMORY_KIB` / `ARGON2_MAX_MEMORY_KIB` |
-| `t_cost` | `iterations`, limits `ARGON2_MIN_ITERATIONS` / `ARGON2_MAX_ITERATIONS` |
-| `p_cost` | `lanes`, limits `ARGON2_MIN_LANES` / `ARGON2_MAX_LANES` |
+| `m_cost` | `PasswordParams::memory_kib()`, limits `ARGON2_MIN_MEMORY_KIB` / `ARGON2_MAX_MEMORY_KIB` |
+| `t_cost` | `PasswordParams::iterations()`, limits `ARGON2_MIN_ITERATIONS` / `ARGON2_MAX_ITERATIONS` |
+| `p_cost` | `PasswordParams::lanes()`, limits `ARGON2_MIN_LANES` / `ARGON2_MAX_LANES` |
+| kdf block | `PasswordParams` (built only with `PasswordParams::new`, which checks the limits) |
 | header | `Header`, `Header::to_bytes` |
 | aad | `build_associated_data` |
+| split a whole blob | `parse_blob` (returns `ParsedBlob`) |
+| read only header and nonce | `parse_header` (returns `ParsedHeader`) |
+| assemble a blob | `build_blob` (refuses a ciphertext shorter than the tag) |
 
 ## 4. Key derivation
 
