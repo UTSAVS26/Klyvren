@@ -23,7 +23,7 @@ def seal_with_passphrase(
     passphrase: Union[str, bytes],
     plaintext: bytes,
     context: Optional[bytes] = None,
-    memory_kib: Optional[int] = None,
+    memory_mib: Optional[int] = None,
     iterations: Optional[int] = None,
     lanes: Optional[int] = None,
 ) -> bytes: ...

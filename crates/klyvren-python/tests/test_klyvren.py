@@ -84,7 +84,7 @@ def test_derive_key_returns_the_type_it_was_given():
 
 def test_text_passphrases_are_normalised_but_bytes_are_exact():
     composed, decomposed = "caf\u00e9", "cafe\u0301"
-    blob = klyvren.seal_with_passphrase(composed, b"x", memory_kib=19456, iterations=2)
+    blob = klyvren.seal_with_passphrase(composed, b"x", memory_mib=19, iterations=2)
     assert klyvren.open_with_passphrase(decomposed, blob) == b"x"
     with pytest.raises(klyvren.KlyvrenError):
         klyvren.open_with_passphrase(decomposed.encode(), blob)
@@ -93,18 +93,18 @@ def test_text_passphrases_are_normalised_but_bytes_are_exact():
 
 
 def test_passphrase_cost_settings_and_open_limit():
-    blob = klyvren.seal_with_passphrase(b"pw", b"x", memory_kib=32768, iterations=2)
+    blob = klyvren.seal_with_passphrase(b"pw", b"x", memory_mib=32, iterations=2)
     assert klyvren.open_with_passphrase(b"pw", blob) == b"x"
     with pytest.raises(klyvren.KlyvrenError):
         klyvren.open_with_passphrase(b"pw", blob, max_memory_mib=16)
     assert klyvren.open_with_passphrase(b"pw", blob, max_memory_mib=32) == b"x"
     with pytest.raises(ValueError):
-        klyvren.seal_with_passphrase(b"pw", b"x", memory_kib=8)
+        klyvren.seal_with_passphrase(b"pw", b"x", memory_mib=0)
 
 
 def test_open_limits_for_iterations_and_lanes():
     blob = klyvren.seal_with_passphrase(
-        b"pw", b"x", memory_kib=19456, iterations=4, lanes=2
+        b"pw", b"x", memory_mib=19, iterations=4, lanes=2
     )
     with pytest.raises(klyvren.KlyvrenError):
         klyvren.open_with_passphrase(b"pw", blob, max_iterations=3)
@@ -164,7 +164,7 @@ def test_other_threads_run_while_argon2_works():
     worker = threading.Thread(target=tick)
     worker.start()
     try:
-        klyvren.seal_with_passphrase(b"pw", b"x", memory_kib=131072, iterations=4)
+        klyvren.seal_with_passphrase(b"pw", b"x", memory_mib=128, iterations=4)
     finally:
         stop.set()
         worker.join()

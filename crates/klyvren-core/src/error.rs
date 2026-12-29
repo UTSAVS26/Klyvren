@@ -12,7 +12,11 @@ use core::fmt;
 use klyvren_format::FormatError;
 
 /// Everything that can go wrong in Klyvren.
+///
+/// More kinds may be added in a later version, so a `match` on this type needs
+/// a catch-all arm.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Error {
     /// The operation failed. Deliberately gives no reason.
     OperationFailed,

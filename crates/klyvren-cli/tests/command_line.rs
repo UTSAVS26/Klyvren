@@ -613,3 +613,40 @@ fn inspect_reads_only_the_front_of_the_file() {
             .contains(&format!("total size: {} bytes", sealed_bytes.len()))
     );
 }
+
+#[test]
+fn a_failed_open_never_prints_the_passphrase_or_the_data() {
+    let directory = TempDir::new().unwrap();
+    let right_passphrase_file = path(&directory, "right");
+    let wrong_passphrase_file = path(&directory, "wrong");
+    let plain = path(&directory, "plain");
+    let sealed = path(&directory, "sealed");
+    std::fs::write(&right_passphrase_file, b"RIGHTSECRETWORDS\n").unwrap();
+    std::fs::write(&wrong_passphrase_file, b"WRONGSECRETWORDS\n").unwrap();
+    std::fs::write(&plain, b"PLAINTEXTMARKER").unwrap();
+    let seal = klyvren(&[
+        "seal",
+        "--passphrase",
+        "--passphrase-file",
+        &right_passphrase_file,
+        "--input",
+        &plain,
+        "--output",
+        &sealed,
+    ]);
+    assert!(seal.status.success());
+    let open = klyvren(&[
+        "open",
+        "--passphrase",
+        "--passphrase-file",
+        &wrong_passphrase_file,
+        "--input",
+        &sealed,
+    ]);
+    assert_eq!(open.status.code(), Some(1));
+    assert!(open.stdout.is_empty());
+    let message = String::from_utf8_lossy(&open.stderr).into_owned();
+    assert_eq!(message.trim(), "klyvren: operation failed");
+    assert!(!message.contains("SECRETWORDS"));
+    assert!(!message.contains("PLAINTEXTMARKER"));
+}

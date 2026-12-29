@@ -26,7 +26,19 @@ use crate::random::{FillStep, fill_with_random_bytes, generate_random_array_from
 ///
 /// The defaults (64 MiB of memory, 3 iterations, 1 lane) suit most programs.
 /// Values outside the limits in `docs/FORMAT.md` are rejected.
+///
+/// The fields can be read, but code outside this crate builds a value with
+/// [`PassphraseCost::new`] and the `with_` methods, so a setting added later
+/// does not break existing code.
+///
+/// # Examples
+/// ```
+/// use klyvren_core::PassphraseCost;
+/// let cost = PassphraseCost::new().with_memory_kib(128 * 1024).with_iterations(4);
+/// assert_eq!(cost.lanes, 1);
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct PassphraseCost {
     /// Memory to use, in KiB.
     pub memory_kib: u32,
@@ -36,13 +48,42 @@ pub struct PassphraseCost {
     pub lanes: u32,
 }
 
-impl Default for PassphraseCost {
-    fn default() -> Self {
+impl PassphraseCost {
+    /// The default settings: 64 MiB of memory, 3 iterations, 1 lane.
+    #[must_use]
+    pub const fn new() -> Self {
         Self {
             memory_kib: ARGON2_DEFAULT_MEMORY_KIB,
             iterations: ARGON2_DEFAULT_ITERATIONS,
             lanes: ARGON2_DEFAULT_LANES,
         }
+    }
+
+    /// The same settings with a different amount of memory, in KiB.
+    #[must_use]
+    pub const fn with_memory_kib(mut self, memory_kib: u32) -> Self {
+        self.memory_kib = memory_kib;
+        self
+    }
+
+    /// The same settings with a different number of passes.
+    #[must_use]
+    pub const fn with_iterations(mut self, iterations: u32) -> Self {
+        self.iterations = iterations;
+        self
+    }
+
+    /// The same settings with a different number of parallel lanes.
+    #[must_use]
+    pub const fn with_lanes(mut self, lanes: u32) -> Self {
+        self.lanes = lanes;
+        self
+    }
+}
+
+impl Default for PassphraseCost {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -53,7 +94,11 @@ impl Default for PassphraseCost {
 /// A blob asking for more than the policy allows is refused without running
 /// Argon2. The defaults (256 MiB, 10 iterations, 4 lanes) comfortably cover
 /// anything sealed with the default [`PassphraseCost`].
+///
+/// Code outside this crate builds a value with [`OpenPolicy::new`] and the
+/// `with_` methods, so a limit added later does not break existing code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct OpenPolicy {
     /// Most memory accepted, in KiB.
     pub max_memory_kib: u32,
@@ -65,15 +110,42 @@ pub struct OpenPolicy {
 
 impl Default for OpenPolicy {
     fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl OpenPolicy {
+    /// The default limits: 256 MiB of memory, 10 iterations, 4 lanes.
+    #[must_use]
+    pub const fn new() -> Self {
         Self {
             max_memory_kib: OPEN_DEFAULT_MAX_MEMORY_KIB,
             max_iterations: OPEN_DEFAULT_MAX_ITERATIONS,
             max_lanes: OPEN_DEFAULT_MAX_LANES,
         }
     }
-}
 
-impl OpenPolicy {
+    /// The same policy with a different most memory accepted, in KiB.
+    #[must_use]
+    pub const fn with_max_memory_kib(mut self, max_memory_kib: u32) -> Self {
+        self.max_memory_kib = max_memory_kib;
+        self
+    }
+
+    /// The same policy with a different most iterations accepted.
+    #[must_use]
+    pub const fn with_max_iterations(mut self, max_iterations: u32) -> Self {
+        self.max_iterations = max_iterations;
+        self
+    }
+
+    /// The same policy with a different most lanes accepted.
+    #[must_use]
+    pub const fn with_max_lanes(mut self, max_lanes: u32) -> Self {
+        self.max_lanes = max_lanes;
+        self
+    }
+
     /// True if `params` asks for no more work than this policy allows.
     fn allows(&self, params: &PasswordParams) -> bool {
         params.memory_kib() <= self.max_memory_kib
@@ -185,7 +257,7 @@ pub fn open_with_passphrase(
 /// ```
 /// use klyvren_core::{OpenPolicy, open_with_passphrase_and_policy, seal_with_passphrase};
 /// let blob = seal_with_passphrase(b"pw", b"hi", b"").unwrap();
-/// let strict = OpenPolicy { max_memory_kib: 1024, ..OpenPolicy::default() };
+/// let strict = OpenPolicy::new().with_max_memory_kib(1024);
 /// assert!(open_with_passphrase_and_policy(b"pw", &blob, b"", strict).is_err());
 /// ```
 pub fn open_with_passphrase_and_policy(

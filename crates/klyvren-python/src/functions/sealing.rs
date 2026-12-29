@@ -62,27 +62,28 @@ pub(crate) fn open_with_key<'py>(
 /// Encrypt and authenticate `plaintext` with a key derived from `passphrase`
 /// (`str`, normalised to NFKC, or `bytes`, used exactly).
 ///
-/// `memory_kib`, `iterations` and `lanes` set the Argon2 cost; omit them for
+/// `memory_mib`, `iterations` and `lanes` set the Argon2 cost; omit them for
 /// the defaults (64 MiB, 3 iterations, 1 lane). The Python interpreter keeps
 /// running other threads while this works.
 #[pyfunction]
-#[pyo3(signature = (passphrase, plaintext, context=None, memory_kib=None, iterations=None, lanes=None))]
+#[pyo3(signature = (passphrase, plaintext, context=None, memory_mib=None, iterations=None, lanes=None))]
 pub(crate) fn seal_with_passphrase<'py>(
     py: Python<'py>,
     passphrase: &Bound<'py, PyAny>,
     plaintext: &[u8],
     context: Option<&[u8]>,
-    memory_kib: Option<u32>,
+    memory_mib: Option<u32>,
     iterations: Option<u32>,
     lanes: Option<u32>,
 ) -> PyResult<Bound<'py, PyBytes>> {
     let passphrase = passphrase_from_argument(passphrase)?;
     let defaults = core::PassphraseCost::default();
-    let cost = core::PassphraseCost {
-        memory_kib: memory_kib.unwrap_or(defaults.memory_kib),
-        iterations: iterations.unwrap_or(defaults.iterations),
-        lanes: lanes.unwrap_or(defaults.lanes),
-    };
+    let cost = core::PassphraseCost::new()
+        .with_memory_kib(memory_mib.map_or(defaults.memory_kib, |mebibytes| {
+            mebibytes.saturating_mul(KIB_PER_MIB)
+        }))
+        .with_iterations(iterations.unwrap_or(defaults.iterations))
+        .with_lanes(lanes.unwrap_or(defaults.lanes));
     let context = context.unwrap_or_default();
     let blob = py
         .detach(|| core::seal_with_passphrase_and_cost(&passphrase, plaintext, context, cost))

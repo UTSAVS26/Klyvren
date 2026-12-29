@@ -42,11 +42,10 @@ fn bench_passphrase_mode(c: &mut Criterion) {
     let mut group = c.benchmark_group("passphrase mode");
     group.sample_size(10);
     for (name, memory_kib, iterations) in settings {
-        let cost = PassphraseCost {
-            memory_kib,
-            iterations,
-            lanes: 1,
-        };
+        let cost = PassphraseCost::new()
+            .with_memory_kib(memory_kib)
+            .with_iterations(iterations)
+            .with_lanes(1);
         group.bench_function(format!("seal, {name}"), |b| {
             b.iter(|| seal_with_passphrase_and_cost(b"pw", b"x", b"", cost).unwrap());
         });

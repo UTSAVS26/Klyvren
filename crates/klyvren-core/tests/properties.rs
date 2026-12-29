@@ -17,11 +17,10 @@ use klyvren_core::{
 use proptest::prelude::*;
 
 /// Cheapest allowed passphrase settings, so the properties run quickly.
-const CHEAP: PassphraseCost = PassphraseCost {
-    memory_kib: 19_456,
-    iterations: 2,
-    lanes: 1,
-};
+const CHEAP: PassphraseCost = PassphraseCost::new()
+    .with_memory_kib(19_456)
+    .with_iterations(2)
+    .with_lanes(1);
 
 proptest! {
     #[test]
