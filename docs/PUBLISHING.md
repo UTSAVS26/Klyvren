@@ -82,4 +82,4 @@ These workflows run on their own. None of them is a required check yet; a workfl
 | `mutants.yml` | weekly, on demand | mutation testing of `klyvren-format` and `klyvren-core`; the missed mutants are in the job summary |
 | `fuzz.yml` | weekly, on demand | the four fuzz targets |
 
-Every action is pinned by commit hash with the tag in a comment, and every job asks for the least permission it needs, with a comment saying why. Dependabot keeps the pins, the Rust crates and the separate `fuzz/` crate up to date each week; its pull requests are read like any other. To check the workflows yourself: `pip install zizmor actionlint-py`, then `actionlint` and `zizmor .github/workflows`.
+Every action is pinned by commit hash with the tag in a comment, and every job asks for the least permission it needs, with a comment saying why. Dependabot keeps the pins, the Rust crates, the separate `fuzz/` crate and the hash-pinned Python tools in `tools/requirements-ci.txt` up to date each week; its pull requests are read like any other. To check the workflows yourself: `pip install zizmor actionlint-py`, then `actionlint` and `zizmor .github/workflows`.
