@@ -1,0 +1,57 @@
+name: Coverage
+
+# Runs the Rust tests with coverage measurement. The summary is in the job
+# summary and the full report (lcov) is an artifact. It does not fail on a low
+# number: the report is for reading, not a gate.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coverage-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# actions/checkout            3d3c42e5aac5ba805825da76410c181273ba90b1  v7.0.1
+# Swatinem/rust-cache         d1527c8f67ef9af357290475d4af4b0fab8f12e0  v2.9.3
+# taiki-e/install-action      22bcfa50df7492e061fabef284e558f934ac863e  v2.91.9
+# actions/upload-artifact     cf430e030ddbb5b0abf93d22962f4752f3646cd9  v7.0.2
+
+jobs:
+  coverage:
+    name: coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned toolchain with the coverage component
+        run: |
+          rustup toolchain install
+          rustup component add llvm-tools-preview
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
+        with:
+          tool: cargo-llvm-cov
+      - name: Run the tests and measure coverage
+        run: cargo llvm-cov --workspace --exclude klyvren-python --locked --lcov --output-path lcov.info
+      - name: Write the summary
+        run: |
+          {
+            echo "## Test coverage (Rust, without the Python crate)"
+            echo
+            echo '```'
+            cargo llvm-cov report --summary-only
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-lcov
+          path: lcov.info
+          retention-days: 30

@@ -16,6 +16,8 @@ Still open:
 - [ ] Outside reviewers have been invited to read `docs/FORMAT.md` and `docs/THREAT_MODEL.md` (see section 6 of the threat model).
 - [ ] Every release: `scripts/check.sh` passes, and so do the CI jobs `python`, `vectors` and `package`.
 - [ ] Every release: run the fuzz workflow (`gh workflow run fuzz.yml`) and read the result before tagging.
+- [ ] Every release: the GitHub milestone with the same title as the version (for example `0.1.0-alpha.3`) exists, and every issue in it is closed or moved to a later milestone. The release workflow checks this first and stops if it is not so (`scripts/check_milestone.sh VERSION` runs the same check).
+- [ ] Every release: read the open results of the scan workflows (see "Scans" below) and the code scanning alerts in the Security tab.
 
 ## Rust (crates.io)
 
@@ -34,7 +36,7 @@ Manual fallback (if trusted publishing is not set up): create a token at <https:
 
 ## Python (PyPI)
 
-Wheels are built by the `Release` workflow when a tag is pushed, and uploaded with PyPI trusted publishing (no password or token is stored).
+Wheels are built by the `Release` workflow when a tag is pushed, and uploaded with PyPI trusted publishing (no password or token is stored). The upload starts only after the crates are on crates.io, and it skips files PyPI already has, so it is safe to approve again after a failure.
 
 One-time setup:
 1. On <https://pypi.org/manage/account/publishing/> add a **pending publisher**: project `klyvren`, owner `UTSAVS26`, repository `Klyvren`, workflow `release.yml`, environment `pypi`.
@@ -47,12 +49,37 @@ git switch main && git pull --ff-only
 git tag -s v0.1.0-alpha.2 -m "Klyvren 0.1.0-alpha.2"   # signed tag
 git push origin v0.1.0-alpha.2
 ```
-The `Release` workflow first runs a gate: the tag must be a signed annotated tag that GitHub verifies, on `main`, with passing CI, and its version must match `Cargo.toml` and `pyproject.toml`. Then it builds wheels (Linux, macOS, Windows), a source distribution, the `klyvren` program and a software bill of materials, runs each wheel and program once before attesting it, and waits for admin approval of the `pypi` and `crates-io` environments before uploading to PyPI and crates.io.
+The `Release` workflow then does this, in order:
 
-Finally: create a GitHub release from the tag, attach the binaries from the workflow run, and move the `CHANGELOG.md` entry from "unreleased" to the release date.
+1. **Gate.** The tag must be a signed annotated tag that GitHub verifies, on `main`, with passing CI. Its version must match `Cargo.toml` and `pyproject.toml`. The GitHub milestone titled like the version must have no open issues.
+2. **Build.** Wheels (Linux, macOS, Windows), a source distribution, the `klyvren` program and a software bill of materials for each crate. Each wheel and program is run once before it is attested, and every file gets a build attestation.
+3. **crates.io.** Waits for an admin to approve the `crates-io` environment, then publishes the crates.
+4. **PyPI.** Starts only after step 3 worked, waits for an admin to approve the `pypi` environment, then uploads.
+5. **Draft release.** Makes a draft GitHub release for the tag with the programs (`klyvren-linux-x86_64`, `klyvren-macos-arm64`, `klyvren-windows-x86_64.exe`), the wheels, the source distribution, the software bills of materials, `SHA256SUMS` (with its own attestation) and the release notes. The notes are the matching section of `CHANGELOG.md`, the issues closed in the milestone, and how to check the files (`scripts/release_notes.sh VERSION` writes them).
+
+If a step fails, fix the cause and re-run the failed jobs from the Actions page. The PyPI upload and the draft release can be run again safely; the crates.io upload cannot publish the same version twice, so if it published only some crates, publish the rest by hand (see the manual fallback above) and re-run the later jobs.
+
+Finally: open the draft release on the Releases page, read it, and publish it. Before that, move the `CHANGELOG.md` entry from "unreleased" to the release date in a pull request.
 
 ## After publishing
 
 - Run `scripts/verify_release.sh VERSION` (for example `scripts/verify_release.sh 0.1.0-alpha.3`). It installs the release from crates.io and PyPI in clean temporary folders, runs `self-test` on both, compares the vectors hash with the file inside the published crate, checks the build attestation of every program of the GitHub release and that every software bill of materials is a CycloneDX file, and runs the program for your system. It needs `gh` signed in. It must print `Release VERSION verified.` Run it again on another system to check that system's program.
 - Check the three install commands from the README on a clean machine: `cargo add klyvren`, `pip install klyvren`, and `cargo install klyvren-cli`. While the only published version is a pre-release, plain `pip install klyvren` installs it; once a stable version exists, pre-releases need `pip install --pre klyvren`.
 - Run `klyvren self-test` and `python tools/verify_vectors.py` against the published versions.
+
+## Scans
+
+These workflows run on their own. None of them is a required check yet; a workflow becomes required only after a clean run has been read and the findings are triaged (real findings fixed, false positives dismissed with a written reason).
+
+| Workflow | When | What it does |
+|---|---|---|
+| `codeql.yml` | pull requests, `main`, weekly | CodeQL for Rust, Python and GitHub Actions; alerts are under Security, Code scanning |
+| `dependency-review.yml` | pull requests | blocks a pull request that adds a dependency with a known vulnerability (moderate or worse) or a licence outside the list in `deny.toml` |
+| `scorecard.yml` | `main`, weekly | OpenSSF Scorecard; result at scorecard.dev and in the README badge |
+| `workflow-lint.yml` | changes under `.github/` | `actionlint` and `zizmor` on the workflow files |
+| `semver.yml` | pull requests, `main` | `cargo-semver-checks` against the newest version on crates.io; informational until the API freeze |
+| `coverage.yml` | pull requests, `main` | coverage report in the job summary and as an artifact |
+| `mutants.yml` | weekly, on demand | mutation testing of `klyvren-format` and `klyvren-core`; the missed mutants are in the job summary |
+| `fuzz.yml` | weekly, on demand | the four fuzz targets |
+
+Every action is pinned by commit hash with the tag in a comment, and every job asks for the least permission it needs, with a comment saying why. Dependabot keeps the pins, the Rust crates and the separate `fuzz/` crate up to date each week; its pull requests are read like any other. To check the workflows yourself: `pip install zizmor actionlint-py`, then `actionlint` and `zizmor .github/workflows`.

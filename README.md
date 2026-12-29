@@ -6,12 +6,15 @@ Seal data with a key or a passphrase, hash, derive keys, sign and verify, with o
 
 > **Klyvren has had no independent security review and must not be used to protect real secrets.** APIs and file formats may change without notice.
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/UTSAVS26/Klyvren/badge)](https://scorecard.dev/viewer/?uri=github.com/UTSAVS26/Klyvren)
+
 ## Contents
 
 - [Install](#install)
 - [What you can do](#what-you-can-do)
 - [What it is for](#what-it-is-for)
 - [If a key or passphrase is lost](#if-a-key-or-passphrase-is-lost)
+- [Which versions are supported](#which-versions-are-supported)
 - [What it uses](#what-it-uses)
 - [Check it yourself](#check-it-yourself)
 - [Why it is hard to misuse](#why-it-is-hard-to-misuse)
@@ -125,6 +128,10 @@ It is not made for these jobs: encrypting data larger than 4 GiB or data that do
 ## If a key or passphrase is lost
 
 Nothing can recover it. A sealed blob opens only with the exact key or passphrase and context it was sealed with. Klyvren keeps no copy, has no reset and no back door, and the author cannot help. Keep a backup of every key file in a place separate from the data it protects, and write the context down if it is not obvious. Passphrases are never stored anywhere.
+
+## Which versions are supported
+
+Until 1.0.0, two things get fixes: the newest published pre-release and the `main` branch. A fix lands on `main` first and is released as a new pre-release. A yanked version or an older pre-release gets no fixes; move to the newest pre-release. Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes.
 
 ## What it uses
 

@@ -1,0 +1,55 @@
+name: Semver
+
+# cargo-semver-checks compares the public Rust API of the three library crates
+# with the newest version on crates.io and reports changes that break callers.
+# It is informational until the API freeze (beta.1): the job always passes and
+# the report is in the job summary.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: semver-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+
+# actions/checkout            3d3c42e5aac5ba805825da76410c181273ba90b1  v7.0.1
+# Swatinem/rust-cache         d1527c8f67ef9af357290475d4af4b0fab8f12e0  v2.9.3
+# taiki-e/install-action      22bcfa50df7492e061fabef284e558f934ac863e  v2.91.9
+
+jobs:
+  semver:
+    name: semver (informational)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
+        with:
+          tool: cargo-semver-checks
+      - name: Compare with the newest published version
+        continue-on-error: true
+        run: |
+          set -u
+          status=0
+          cargo semver-checks -p klyvren-format -p klyvren-core -p klyvren 2>&1 | tee semver.txt || status=$?
+          {
+            echo "## cargo-semver-checks (informational until the API freeze)"
+            echo
+            echo '```'
+            cat semver.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"

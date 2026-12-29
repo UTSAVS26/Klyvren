@@ -12,9 +12,11 @@
 #      klyvren.self_test().
 #   3. The vectors: the file inside the published klyvren-core crate has the
 #      same SHA-256 as both self-tests print.
-#   4. GitHub: every program of the release has a valid build attestation from
-#      this repository, every software bill of materials is a CycloneDX file,
-#      and the program for this system runs and prints the same vectors hash.
+#   4. GitHub: every file of the release (programs, wheels, source archive,
+#      software bills of materials and SHA256SUMS) has a valid build attestation
+#      from this repository, SHA256SUMS matches the files, every software bill of
+#      materials is a CycloneDX file, and the program for this system runs and
+#      prints the same vectors hash.
 #
 # Needs: bash, curl, tar, python (python3 or python), cargo, gh (signed in with `gh auth login`)
 # and sha256sum (or shasum on macOS). Exit code 0 means every check passed.
@@ -54,8 +56,10 @@ done
 
 if command -v sha256sum >/dev/null 2>&1; then
   hash_file() { sha256sum "$1" | cut -d' ' -f1; }
+  sha256_check_command() { sha256sum --check --quiet "$1"; }
 else
   hash_file() { shasum -a 256 "$1" | cut -d' ' -f1; }
+  sha256_check_command() { shasum -a 256 --check --quiet "$1"; }
 fi
 
 temporary_folder="$(mktemp -d)"
@@ -155,7 +159,6 @@ if gh release download "v$version" --repo "$REPOSITORY" --dir "$release_folder" 
           echo "NOT a CycloneDX file: $(basename "$release_file")"
           sbom_ok=1
         fi
-        continue
         ;;
     esac
     if gh attestation verify "$release_file" --repo "$REPOSITORY" >"$temporary_folder/attestation.log" 2>&1; then
@@ -166,7 +169,19 @@ if gh release download "v$version" --repo "$REPOSITORY" --dir "$release_folder" 
       attestations_ok=1
     fi
   done
-  record "release programs have valid attestations" "$attestations_ok"
+  record "release files have valid attestations" "$attestations_ok"
+
+  # SHA256SUMS lists every other file of the release.
+  if [ -f "$release_folder/SHA256SUMS" ]; then
+    if (cd "$release_folder" && sha256_check_command SHA256SUMS); then
+      record "SHA256SUMS matches the release files" 0
+    else
+      record "SHA256SUMS matches the release files" 1
+    fi
+  else
+    echo "the release has no SHA256SUMS file"
+    record "SHA256SUMS matches the release files" 1
+  fi
   record "software bills of materials are valid" "$sbom_ok"
 
   case "$(uname -s)-$(uname -m)" in
