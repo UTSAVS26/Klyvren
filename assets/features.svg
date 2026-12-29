@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="420" viewBox="0 0 1000 420" role="img" aria-labelledby="title description">
+  <title id="title">What makes Klyvren hard to misuse</title>
+  <desc id="description">Six cards: no nonce to get wrong, one error for every failure, three languages with one format, checked against independent software, files written safely, and no panics and no unsafe code.</desc>
+  <defs>
+    <linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#6366f1"/></linearGradient>
+    <linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#ec4899"/></linearGradient>
+    <linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient>
+    <linearGradient id="d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#f97316"/></linearGradient>
+    <linearGradient id="e" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f472b6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+    <linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#10b981"/></linearGradient>
+  </defs>
+  <rect width="1000" height="420" rx="16" fill="#0f172a"/>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+    <!-- 1: no nonce to get wrong (a die) -->
+    <g transform="translate(24 24)">
+      <rect width="300" height="172" rx="14" fill="#1e293b"/>
+      <rect width="300" height="5" rx="2.5" fill="url(#a)"/>
+      <g transform="translate(22 24)" fill="none" stroke="url(#a)" stroke-width="3">
+        <rect x="2" y="2" width="36" height="36" rx="8"/>
+        <circle cx="12" cy="12" r="2.5" fill="url(#a)" stroke="none"/><circle cx="20" cy="20" r="2.5" fill="url(#a)" stroke="none"/><circle cx="28" cy="28" r="2.5" fill="url(#a)" stroke="none"/>
+      </g>
+      <text x="22" y="100" font-size="21" font-weight="700" fill="#f8fafc">No nonce to get wrong</text>
+      <text x="22" y="126" font-size="14" fill="#cbd5e1">Every seal draws a fresh random</text>
+      <text x="22" y="147" font-size="14" fill="#cbd5e1">nonce. No function accepts one.</text>
+    </g>
+    <!-- 2: one error (a circle with an exclamation mark) -->
+    <g transform="translate(350 24)">
+      <rect width="300" height="172" rx="14" fill="#1e293b"/>
+      <rect width="300" height="5" rx="2.5" fill="url(#b)"/>
+      <g transform="translate(22 24)" fill="none" stroke="url(#b)" stroke-width="3" stroke-linecap="round">
+        <circle cx="20" cy="20" r="18"/>
+        <path d="M20 10 V23" stroke="#d68bff"/><circle cx="20" cy="30" r="1.8" fill="#d68bff" stroke="none"/>
+      </g>
+      <text x="22" y="100" font-size="21" font-weight="700" fill="#f8fafc">One error, always</text>
+      <text x="22" y="126" font-size="14" fill="#cbd5e1">Wrong key, wrong context or edited</text>
+      <text x="22" y="147" font-size="14" fill="#cbd5e1">data: same message, nothing leaked.</text>
+    </g>
+    <!-- 3: three languages, one format (three rings that overlap) -->
+    <g transform="translate(676 24)">
+      <rect width="300" height="172" rx="14" fill="#1e293b"/>
+      <rect width="300" height="5" rx="2.5" fill="url(#c)"/>
+      <g transform="translate(22 24)" fill="none" stroke="url(#c)" stroke-width="3">
+        <circle cx="13" cy="15" r="11"/><circle cx="27" cy="15" r="11"/><circle cx="20" cy="27" r="11"/>
+      </g>
+      <text x="22" y="100" font-size="21" font-weight="700" fill="#f8fafc">Three ways, one format</text>
+      <text x="22" y="126" font-size="14" fill="#cbd5e1">Rust, Python and the command line.</text>
+      <text x="22" y="147" font-size="14" fill="#cbd5e1">Seal with one, open with another.</text>
+    </g>
+    <!-- 4: check it yourself (a shield with a tick) -->
+    <g transform="translate(24 222)">
+      <rect width="300" height="172" rx="14" fill="#1e293b"/>
+      <rect width="300" height="5" rx="2.5" fill="url(#d)"/>
+      <g transform="translate(22 24)" fill="none" stroke="url(#d)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 3 L35 9 V21 C35 30 28 36 20 39 C12 36 5 30 5 21 V9 Z"/>
+        <path d="M13 21 L19 27 L28 15"/>
+      </g>
+      <text x="22" y="100" font-size="21" font-weight="700" fill="#f8fafc">Check it yourself</text>
+      <text x="22" y="126" font-size="14" fill="#cbd5e1">Published test vectors, re-checked by</text>
+      <text x="22" y="147" font-size="14" fill="#cbd5e1">independent software. Attested releases.</text>
+    </g>
+    <!-- 5: files are written safely (a document) -->
+    <g transform="translate(350 222)">
+      <rect width="300" height="172" rx="14" fill="#1e293b"/>
+      <rect width="300" height="5" rx="2.5" fill="url(#e)"/>
+      <g transform="translate(22 24)" fill="none" stroke="url(#e)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 3 H24 L33 12 V37 H9 Z"/><path d="M24 3 V12 H33"/>
+        <path d="M14 21 H28" stroke="#c084fc"/><path d="M14 28 H24" stroke="#c084fc"/>
+      </g>
+      <text x="22" y="100" font-size="21" font-weight="700" fill="#f8fafc">Files are written safely</text>
+      <text x="22" y="126" font-size="14" fill="#cbd5e1">Never overwrites. All or nothing.</text>
+      <text x="22" y="147" font-size="14" fill="#cbd5e1">Decrypted output: owner only.</text>
+    </g>
+    <!-- 6: no panics, no unsafe (a forbidden sign) -->
+    <g transform="translate(676 222)">
+      <rect width="300" height="172" rx="14" fill="#1e293b"/>
+      <rect width="300" height="5" rx="2.5" fill="url(#f)"/>
+      <g transform="translate(22 24)" fill="none" stroke="url(#f)" stroke-width="3" stroke-linecap="round">
+        <circle cx="20" cy="20" r="18"/><path d="M7.5 32.5 L32.5 7.5"/>
+      </g>
+      <text x="22" y="100" font-size="21" font-weight="700" fill="#f8fafc">No panics, no unsafe</text>
+      <text x="22" y="126" font-size="14" fill="#cbd5e1">Bad input returns an error. The</text>
+      <text x="22" y="147" font-size="14" fill="#cbd5e1">compiler and CI enforce the rules.</text>
+    </g>
+  </g>
+</svg>

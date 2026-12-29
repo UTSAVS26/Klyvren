@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-labelledby="title description">
+  <title id="title">Klyvren</title>
+  <desc id="description">Klyvren: a small cryptography toolkit that is hard to misuse. For Rust, Python and the command line. XChaCha20-Poly1305, Argon2id, Ed25519.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#070b1a"/>
+      <stop offset="0.55" stop-color="#14123a"/>
+      <stop offset="1" stop-color="#2a1458"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="0.55" stop-color="#818cf8"/>
+      <stop offset="1" stop-color="#e879f9"/>
+    </linearGradient>
+    <linearGradient id="title-fill" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#c4b5fd"/>
+    </linearGradient>
+    <radialGradient id="glow-left" cx="0.14" cy="0.5" r="0.45">
+      <stop offset="0" stop-color="#6366f1" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#6366f1" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-right" cx="0.95" cy="0.1" r="0.4">
+      <stop offset="0" stop-color="#e879f9" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#e879f9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0.62" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="1"/>
+    </linearGradient>
+    <mask id="fade-mask"><rect width="1200" height="340" fill="url(#fade)"/></mask>
+    <filter id="soft"><feGaussianBlur stdDeviation="9"/></filter>
+  </defs>
+
+  <rect width="1200" height="340" rx="20" fill="url(#background)"/>
+  <rect width="1200" height="340" rx="20" fill="url(#glow-left)"/>
+  <rect width="1200" height="340" rx="20" fill="url(#glow-right)"/>
+
+  <!-- scrambled bytes drifting in from the right: this is what sealed data looks like -->
+  <g mask="url(#fade-mask)" font-family="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" font-size="15" fill="#a5b4fc" opacity="0.55">
+    <text x="800" y="40">9f 3a c1 7e 52 b8 0d e4 6a 91 2c f7 48</text>
+    <text x="800" y="72">e2 5b 84 c9 30 7d a6 1e f0 4b 93 d8 2a</text>
+    <text x="800" y="104">4d b1 78 0a e6 93 5f c2 1b 8e 37 a4 f9</text>
+    <text x="800" y="264">d0 69 2b e7 84 5c f1 a3 0e 7d b8 16 c9</text>
+    <text x="800" y="296">5a f7 13 c8 6e 90 b4 2d e1 7c 05 a6 f9</text>
+  </g>
+
+  <!-- padlock with a glow -->
+  <g transform="translate(150 170)">
+    <circle r="108" fill="none" stroke="url(#accent)" stroke-width="2" opacity="0.35"/>
+    <circle r="88" fill="none" stroke="url(#accent)" stroke-width="2" stroke-dasharray="3 9" opacity="0.6"/>
+    <g filter="url(#soft)" opacity="0.8">
+      <rect x="-50" y="-14" width="100" height="80" rx="16" fill="url(#accent)"/>
+    </g>
+    <path d="M-30 -14 v-24 a30 30 0 0 1 60 0 v24" fill="none" stroke="url(#accent)" stroke-width="13" stroke-linecap="round"/>
+    <rect x="-50" y="-14" width="100" height="80" rx="16" fill="url(#accent)"/>
+    <circle cx="0" cy="20" r="10" fill="#0b1020"/>
+    <rect x="-4.5" y="24" width="9" height="24" rx="4.5" fill="#0b1020"/>
+  </g>
+
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+    <text x="300" y="164" font-size="104" font-weight="800" fill="url(#title-fill)" letter-spacing="3">Klyvren</text>
+    <rect x="304" y="184" width="150" height="5" rx="2.5" fill="url(#accent)"/>
+    <text x="304" y="228" font-size="30" fill="#e2e8f0">A small cryptography toolkit that is <tspan font-weight="700" fill="#ffffff">hard to misuse</tspan>.</text>
+
+    <g font-size="19" font-weight="600">
+      <rect x="304" y="256" width="82" height="36" rx="18" fill="#22d3ee" fill-opacity="0.12" stroke="#22d3ee" stroke-width="1.6"/>
+      <text x="345" y="280" text-anchor="middle" fill="#67e8f9">Rust</text>
+      <rect x="398" y="256" width="104" height="36" rx="18" fill="#818cf8" fill-opacity="0.14" stroke="#818cf8" stroke-width="1.6"/>
+      <text x="450" y="280" text-anchor="middle" fill="#a5b4fc">Python</text>
+      <rect x="514" y="256" width="168" height="36" rx="18" fill="#e879f9" fill-opacity="0.14" stroke="#e879f9" stroke-width="1.6"/>
+      <text x="598" y="280" text-anchor="middle" fill="#f0abfc">Command line</text>
+    </g>
+    <text x="304" y="318" font-size="16" fill="#94a3b8" letter-spacing="1">XChaCha20-Poly1305   ·   Argon2id   ·   HKDF-SHA-256   ·   Ed25519</text>
+  </g>
+</svg>
