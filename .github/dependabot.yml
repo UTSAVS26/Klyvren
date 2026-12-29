@@ -1,28 +1,35 @@
 version: 2
+
+# One pull request a week for everything: Dependabot groups the updates of all
+# four places into a single pull request.
+multi-ecosystem-groups:
+  weekly-updates:
+    schedule:
+      interval: weekly
+    labels: [dependencies]
+
 updates:
   - package-ecosystem: cargo
     directory: /
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-    labels: [dependencies]
+    patterns: ["*"]
+    multi-ecosystem-group: weekly-updates
   - package-ecosystem: cargo
     directory: /fuzz
     # The fuzz crate is outside the main workspace, so it has its own lock file.
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-    labels: [dependencies]
+    patterns: ["*"]
+    multi-ecosystem-group: weekly-updates
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-    labels: [dependencies]
+    patterns: ["*"]
+    multi-ecosystem-group: weekly-updates
   - package-ecosystem: pip
     directory: /tools
     # tools/requirements-ci.txt pins, with hashes, the Python tools that continuous integration installs.
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-    labels: [dependencies]
+    patterns: ["*"]
+    multi-ecosystem-group: weekly-updates
+    ignore:
+      # Their newest versions need Python 3.10, and the tests still run on
+      # Python 3.9. Remove these three when Python 3.9 is dropped.
+      - dependency-name: pluggy
+      - dependency-name: iniconfig
+      - dependency-name: packaging
