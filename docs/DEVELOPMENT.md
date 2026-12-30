@@ -83,3 +83,15 @@ tools/              independent reference implementation, vector scripts, pinned
 scripts/            check.sh (every CI check), run_examples.sh, verify_release.sh and release helpers
 .github/workflows/  CI, release, security scans and fuzzing
 ```
+
+## The website
+
+The website is built from `site/` (styles, script, pictures) and from the Markdown files in `docs/`. The build uses only the Python standard library. `site/content.json` lists the pages with their section, label and order, the words on the landing page, and the documents kept off the site (`not_on_site`). A new document in `docs/` appears on its own, in a section called More, with its first heading as the title; add it to `content.json` to choose its section and place.
+
+```
+python tools/build_site.py --check    # builds in a temporary folder and checks every link
+python tools/build_site.py            # writes site-build/ (ignored by git)
+cd site-build && python -m http.server 8000
+```
+
+Then open <http://127.0.0.1:8000/>. In a guide, three fenced blocks in a row tagged `cli`, `python` and `rust` become one block with tabs. `site.yml` builds every pull request that touches the site, and publishes to GitHub Pages from `main`; the repository setting Pages > Source must be "GitHub Actions".
