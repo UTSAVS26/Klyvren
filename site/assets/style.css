@@ -258,3 +258,25 @@ footer a{color:var(--muted)}
 .prose td code,.prose th code,.prose p code,.prose li code{overflow-wrap:anywhere}
 .prose td{overflow-wrap:anywhere}
 .prose td:first-child,.prose th:first-child{white-space:nowrap}
+
+/* Phones: compact top bar, tables as stacked cards, no scroll-linked fade. */
+@media (max-width:700px){
+  .bar{gap:8px 10px;padding:8px 14px}
+  .brand{font-size:16px}
+  .bar nav{order:3;flex:1 1 100%;margin-left:0;gap:2px;overflow-x:auto;scrollbar-width:none}
+  .bar nav::-webkit-scrollbar{display:none}
+  .bar nav a{padding:6px 10px;font-size:14px;white-space:nowrap}
+  .bar .right{gap:8px;flex-wrap:nowrap}
+  .bar .right>a,.search-open kbd{display:none}
+  .reveal{animation:none}
+  .hero h1{font-size:32px}
+  .stat .num{font-size:40px}
+  .tablewrap{overflow:visible}
+  .prose table,.prose thead,.prose tbody,.prose tr,.prose td{display:block;width:100%}
+  .prose thead{position:absolute;left:-9999px}
+  .prose tr{border:1px solid var(--line);border-radius:10px;margin:0 0 12px;padding:6px 12px;background:var(--soft)}
+  .prose td{border:0;padding:6px 0;min-width:0;white-space:normal}
+  .prose td:first-child{white-space:normal;font-weight:700}
+  .prose td[data-label]:not(:first-child)::before{content:attr(data-label);display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+  .prose td+td{border-top:1px solid var(--line)}
+}

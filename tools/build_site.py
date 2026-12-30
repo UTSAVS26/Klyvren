@@ -260,7 +260,12 @@ class Converter:
                 self.note(" ".join(token[2]))
             elif kind == "table":
                 head = "".join("<th>%s</th>" % self.inline(cell) for cell in token[1])
-                body = "".join("<tr>%s</tr>" % "".join("<td>%s</td>" % self.inline(cell) for cell in row) for row in token[2])
+                labels = [re.sub(r"[`*<>\"&]", "", cell) for cell in token[1]]
+                body = "".join(
+                    "<tr>%s</tr>" % "".join(
+                        '<td data-label="%s">%s</td>' % (labels[index] if index < len(labels) else "", self.inline(cell))
+                        for index, cell in enumerate(row))
+                    for row in token[2])
                 out.append('<div class="tablewrap"><table><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>' % (head, body))
             elif kind == "code":
                 if token[1] in CODE_LANGUAGES:
@@ -379,7 +384,7 @@ def landing():
         '<div class="strip" aria-hidden="true"><div class="marquee">%s</div></div>'
         '<section class="section reveal"><h2>See the <span class="shimmer">real thing</span></h2>'
         '<p class="sub">A real session on a .env file: seal it, look at the bytes, open it, change one byte.</p>'
-        '<video class="video" src="assets/klyvren-demo.mp4" poster="assets/poster.jpg" controls muted loop playsinline preload="metadata"></video></section>'
+        '<video class="video" src="assets/klyvren-demo.mp4" poster="assets/poster.jpg" autoplay muted loop playsinline preload="auto" aria-label="Recorded demonstration of sealing, inspecting and opening a file"></video></section>'
         '<section class="section"><div class="row">%s</div></section>'
         '<section class="section"><div class="row">%s</div></section>'
         '<section class="section reveal"><div class="glow honest"><div><h4>What it protects</h4><ul>'
