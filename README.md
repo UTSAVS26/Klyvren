@@ -213,7 +213,8 @@ Until 1.0.0, two things get fixes: the newest published pre-release and the `mai
 ## Contributing, security and licence
 
 - **Contributing:** read [CONTRIBUTING.md](CONTRIBUTING.md). In short: no new cryptographic primitives, one change per pull request with tests, library code may not panic, and everything must pass `scripts/check.sh` ([how to run it](docs/DEVELOPMENT.md)). Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
-- **Security:** do not report vulnerabilities in public issues. Use the private channel in [SECURITY.md](SECURITY.md), which also lists response-time targets and scope.
+- **Questions and ideas:** use [Discussions](https://github.com/UTSAVS26/Klyvren/discussions). Issues are for bugs and planned work.
+- **Security:** do not report vulnerabilities in public issues or discussions. Use the private channel in [SECURITY.md](SECURITY.md), which also lists response-time targets and scope.
 - **Licence:** free and open source. Use it under the **MIT** licence ([LICENSE-MIT](LICENSE-MIT)) or the **Apache-2.0** licence ([LICENSE-APACHE](LICENSE-APACHE)), whichever suits you. Contributions are accepted under the same terms.
 
 Copyright (c) 2026 The Klyvren contributors.
