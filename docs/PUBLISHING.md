@@ -10,6 +10,7 @@ Done for 0.1.0-alpha.1:
 - [x] Two-factor authentication is on for GitHub, crates.io and PyPI.
 - [x] Trademark search for the name "Klyvren" (software, classes 9 and 42) is done.
 - [x] The repository is public, branch protection is on, and private vulnerability reporting and secret scanning are enabled.
+- [x] GitHub Discussions is on with the categories Announcements, Q&A, Ideas and Show and tell, for questions that are not bugs.
 
 Still open:
 

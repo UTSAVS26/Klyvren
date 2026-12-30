@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Ask a question or share an idea
+    url: https://github.com/UTSAVS26/Klyvren/discussions
+    about: How do I use it, is this a good fit, or what if it did this? Questions and ideas go to Discussions. Issues are for bugs and planned work.
   - name: Report a security vulnerability (private)
     url: https://github.com/UTSAVS26/Klyvren/blob/main/SECURITY.md
     about: Never use a public issue for a vulnerability. Read SECURITY.md for how to report privately.

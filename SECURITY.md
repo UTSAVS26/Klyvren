@@ -4,7 +4,7 @@ Klyvren is **experimental and not audited**. Until an independent audit is publi
 
 ## Reporting a vulnerability
 
-**Do not open a public issue.** Report privately:
+**Do not open a public issue or a public discussion.** Report privately:
 
 1. Go to the repository's **Security** tab and choose **Report a vulnerability** (GitHub private vulnerability reporting):
    <https://github.com/UTSAVS26/Klyvren/security/advisories/new>
