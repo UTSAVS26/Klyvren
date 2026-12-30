@@ -21,3 +21,7 @@ sdist-files.txt
 fuzz/target/
 fuzz/corpus/
 fuzz/artifacts/
+
+# Demo video: made fresh each time (see tools/demo_video/README.md).
+/tools/demo_video/data.js
+/tools/demo_video/node_modules/

@@ -40,14 +40,14 @@ Each release is made only when every box in its issue is ticked, the milestone h
 - [x] Every issue in the alpha.3 milestone is closed and alpha.3 is published and verified
 - [x] Public API and file format are settled and the documentation is complete
 - [ ] Outside Rust and Python developers have tried real integrations and their feedback is fixed
-- [ ] All critical and high defects are resolved
+- [x] All critical and high defects are resolved
 
 ### 0.1.0-rc.1 (API and format freeze)
 
-- [ ] Every issue in the beta.1 milestone is closed and no critical or high defect is known
-- [ ] Extended fuzzing and regression testing finished with no open finding
+- [x] Every issue in the beta.1 milestone is closed and no critical or high defect is known
+- [x] Extended fuzzing and regression testing finished with no open finding
 - [ ] An independent security review has started or finished, and every finding is fixed or documented
-- [ ] The public API and file format are frozen and the semantic-version check is a required check
+- [x] The public API and file format are frozen and the semantic-version check is a required check
 
 ### 1.0.0
 

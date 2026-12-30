@@ -4,6 +4,25 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.1.0-rc.1] - 2026-12-30
+
+The public interface and the file format are frozen from this version: changes before 1.0.0 must keep existing code and existing sealed files working (see `docs/STABILITY.md`, section 5). There are no code changes since 0.1.0-beta.1.
+
+### Changed
+
+- **The semantic-version check is a blocking check.** `cargo-semver-checks` compares every pull request with the newest published version and fails on a breaking change.
+- **The Python package is classified as Beta** (`Development Status :: 4 - Beta`), no longer Alpha.
+
+### Testing
+
+- **Fuzzing runs on GitHub on its own.** Pull requests that change the parsers fuzz for 5 minutes, `main` for 20 minutes, release branches (`release/**`) for 15 minutes, and the 1st and 15th of each month for 50 minutes, with a table in the run summary and an issue if a target crashes. What the fuzzer learned is kept between runs.
+- A 50-minute run of all four fuzz targets (about 2.2 billion inputs in total) found no crash.
+
+### Project
+
+- The README shows the new Klyvren logo (`assets/klyvren.png`), which replaces the old banner, and a 19-second demo of the real program (`assets/klyvren-demo.gif` and `assets/klyvren-demo.mp4`). `tools/demo_video/` makes it again from the program itself.
+- GitHub Discussions is on for questions and ideas. The issue chooser, the README and `SECURITY.md` point to it, and say that security problems never go in a public issue or discussion.
+
 ## [0.1.0-beta.1] - 2026-12-29
 
 The public interface is settled before the 1.0 freeze: argument order, typed Python keys, command-line errors and the exported surface were corrected after an outside-style review of the cryptography, the interfaces and the release process. The file format is unchanged; the test vectors gain more cases (207 checks).

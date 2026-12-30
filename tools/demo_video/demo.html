@@ -1,0 +1,259 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Klyvren demo</title>
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #08060f; }
+  body { position: relative; font-family: "Segoe UI", Helvetica, Arial, sans-serif; }
+  #glow { position: absolute; inset: 0; background: radial-gradient(1100px 600px at 50% 38%, rgba(124, 58, 237, 0.28), transparent 70%); }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  #terminal { position: absolute; left: 160px; top: 140px; width: 1600px; height: 640px; border-radius: 18px;
+    background: #0d0b16; border: 1px solid rgba(167, 139, 250, 0.35);
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6), 0 0 80px rgba(124, 58, 237, 0.25); }
+  #bar { height: 56px; border-radius: 18px 18px 0 0; background: #15122a; position: relative; }
+  #bar i { position: absolute; top: 20px; width: 16px; height: 16px; border-radius: 50%; }
+  #bar span { position: absolute; width: 100%; text-align: center; top: 14px; font-size: 20px; color: #8b86a8; }
+  #body { position: absolute; left: 44px; top: 80px; right: 44px; bottom: 30px;
+    font-family: "Cascadia Mono", Consolas, monospace; font-size: 27px; line-height: 46px; color: #e6edf3; }
+  .scene { position: absolute; left: 0; top: 0; right: 0; opacity: 0; }
+  .line { white-space: pre; min-height: 46px; visibility: hidden; }
+  .prompt { color: #8b5cf6; font-weight: bold; }
+  .comment { color: #a78bfa; }
+  .out { color: #c9c4e6; }
+  .hex { color: #9d8fd8; }
+  .good { color: #7ee787; }
+  .cursor { display: inline-block; width: 0.55em; height: 1.05em; background: #a78bfa; vertical-align: text-bottom; }
+  .error { color: #ff6b6b; font-weight: bold; font-size: 40px; text-shadow: 0 0 24px rgba(255, 80, 80, 0.55); }
+  #caption { position: absolute; left: 0; width: 1920px; top: 880px; text-align: center; font-size: 56px; font-weight: 600;
+    color: #fff; letter-spacing: -0.01em; opacity: 0; }
+  #caption b { color: #b79cff; }
+  #card { position: absolute; inset: 0; opacity: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #card img { width: 720px; }
+  #card .install { margin-top: 30px; font-family: "Cascadia Mono", Consolas, monospace; font-size: 40px; color: #fff;
+    background: #15122a; border: 1px solid rgba(167, 139, 250, 0.5); border-radius: 14px; padding: 18px 38px; }
+  #card .install span { color: #8b5cf6; }
+  #card .link { margin-top: 26px; font-size: 32px; color: #b79cff; }
+</style>
+</head>
+<body>
+<div id="glow"></div>
+<div id="stage">
+  <div id="terminal">
+    <div id="bar"><i style="left:26px;background:#ff5f56"></i><i style="left:54px;background:#ffbd2e"></i><i style="left:82px;background:#27c93f"></i><span id="title">klyvren</span></div>
+    <div id="body"></div>
+  </div>
+</div>
+<div id="caption"></div>
+<div id="card">
+  <img src="logo.png" alt="">
+  <div class="install"><span>$</span> pip install klyvren</div>
+  <div class="link">github.com/UTSAVS26/Klyvren</div>
+</div>
+<script src="data.js"></script>
+<script>
+const D = window.DEMO;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+document.getElementById("title").textContent = D.version;
+
+// ---- the script of the video: scenes, lines, captions, camera ----
+const scenes = [
+  { id: "s1", start: 0.3, end: 3.8,
+    caption: { at: 0.4, html: "Three secrets in <b>one plain file</b>." }, spotlight: { at: 2.2, keep: [1, 2, 3] },
+    lines: [
+      { kind: "cmd", text: "cat .env", at: 0.3, duration: 0.6 },
+      ...D.env_lines.map((text, i) => ({ kind: "out", text, at: 1.0 + 0.2 * i })),
+    ] },
+  { id: "s2", start: 3.8, end: 8.0,
+    caption: { at: 0.9, html: "One command. Now it is <b>unreadable</b> without the key." }, spotlight: { at: 2.5, keep: [3, 4, 5, 6] },
+    lines: [
+      { kind: "comment", text: "# key made earlier: klyvren generate-key --output app.key", at: 0.1 },
+      { kind: "cmd", text: D.seal_command, at: 0.6, duration: 1.3 },
+      { kind: "cmd", text: "xxd .env.sealed | head -4", at: 2.2, duration: 0.7 },
+      ...D.hex_lines.map((text, i) => ({ kind: "hex", text, at: 3.1 + 0.15 * i })),
+    ] },
+  { id: "s3", start: 8.0, end: 11.2,
+    caption: { at: 2.2, html: "<b>Same bytes</b> back." }, spotlight: { at: 2.0, keep: [2, 3, 4] },
+    lines: [
+      { kind: "cmd", text: D.open_command, at: 0.2, duration: 1.2 },
+      { kind: "cmd", text: "cat .env.restored", at: 1.6, duration: 0.5 },
+      ...D.restored_lines.map((text, i) => ({ kind: "good", text, at: 2.2 + 0.15 * i })),
+    ] },
+  { id: "s4", start: 11.2, end: 15.2,
+    caption: { at: 2.0, html: "Changed one byte? <b>Refused.</b> One short error." }, spotlight: { at: 1.7, keep: [2] },
+    lines: [
+      { kind: "comment", text: "# one byte of the sealed file is changed", at: 0.1 },
+      { kind: "cmd", text: D.tamper_command, at: 0.6, duration: 1.3 },
+      { kind: "error", text: D.error_text, at: 2.0 },
+    ] },
+];
+const cardStart = 15.2, total = 19.2;
+
+// Camera: at time t, look at the centre of `focus` at zoom `scale`.
+const camera = [
+  { t: 0.0, scale: 1.0, focus: "term" },
+  { t: 2.4, scale: 1.0, focus: "term" },
+  { t: 2.9, scale: 1.9, focus: "s1" },
+  { t: 3.6, scale: 1.9, focus: "s1" },
+  { t: 4.2, scale: 1.0, focus: "term" },
+  { t: 5.0, scale: 1.08, focus: "term" },
+  { t: 6.6, scale: 1.08, focus: "term" },
+  { t: 7.0, scale: 1.5, focus: "s2" },
+  { t: 7.8, scale: 1.5, focus: "s2" },
+  { t: 8.4, scale: 1.0, focus: "term" },
+  { t: 9.9, scale: 1.0, focus: "term" },
+  { t: 10.3, scale: 1.6, focus: "s3" },
+  { t: 11.0, scale: 1.6, focus: "s3" },
+  { t: 11.6, scale: 1.0, focus: "term" },
+  { t: 12.8, scale: 1.06, focus: "term" },
+  { t: 13.4, scale: 1.55, focus: "s4" },
+  { t: 14.9, scale: 1.55, focus: "s4" },
+  { t: 15.3, scale: 1.0, focus: "term" },
+  { t: total, scale: 1.0, focus: "term" },
+];
+
+// ---- build the page ----
+const body = document.getElementById("body");
+const stage = document.getElementById("stage");
+const terminal = document.getElementById("terminal");
+const caption = document.getElementById("caption");
+const card = document.getElementById("card");
+
+for (const scene of scenes) {
+  const element = document.createElement("div");
+  element.className = "scene";
+  element.id = scene.id;
+  scene.lines.forEach((line, index) => {
+    const row = document.createElement("div");
+    row.className = "line";
+    row.id = `${scene.id}-l${index}`;
+    line.element = row;
+    line.full = line.text;
+    element.appendChild(row);
+  });
+  scene.element = element;
+  body.appendChild(element);
+}
+
+function paint(line, shown, cursor) {
+  const text = line.text.slice(0, shown);
+  const escape = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const cursorHtml = cursor ? '<span class="cursor"></span>' : "";
+  if (line.kind === "cmd") line.element.innerHTML = `<span class="prompt">$</span> ${escape(text)}${cursorHtml}`;
+  else line.element.innerHTML = `<span class="${line.kind}">${escape(text)}</span>${cursorHtml}`;
+}
+
+// Measure the centre of every line once, with everything shown and no camera.
+const centres = {};
+function measure() {
+  stage.style.transform = "none";
+  const origin = stage.getBoundingClientRect();
+  for (const scene of scenes) {
+    scene.element.style.opacity = 1;
+    for (const line of scene.lines) {
+      line.element.style.visibility = "visible";
+      paint(line, line.text.length, false);
+    }
+  }
+  for (const scene of scenes) {
+    for (const line of scene.lines) {
+      const rect = line.element.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(line.element);
+      const span = range.getBoundingClientRect();
+      centres[line.element.id] = [span.left - origin.left + span.width / 2, rect.top - origin.top + rect.height / 2];
+      line.box = { left: span.left - origin.left, right: span.right - origin.left, top: rect.top - origin.top, bottom: rect.bottom - origin.top };
+    }
+    scene.element.style.opacity = 0;
+  }
+  // The middle of all the text of a scene (not of its full-width box).
+  for (const scene of scenes) {
+    const boxes = scene.lines.map((line) => line.box);
+    const left = Math.min(...boxes.map((b) => b.left)), right = Math.max(...boxes.map((b) => b.right));
+    const top = Math.min(...boxes.map((b) => b.top)), bottom = Math.max(...boxes.map((b) => b.bottom));
+    centres[scene.id] = [(left + right) / 2, (top + bottom) / 2];
+  }
+  const box = terminal.getBoundingClientRect();
+  centres["term"] = [box.left - origin.left + box.width / 2, box.top - origin.top + box.height / 2];
+}
+measure();
+
+function cameraAt(t) {
+  let a = camera[0], b = camera[camera.length - 1];
+  for (let i = 0; i < camera.length - 1; i++) {
+    if (t >= camera[i].t && t <= camera[i + 1].t) { a = camera[i]; b = camera[i + 1]; break; }
+  }
+  const k = b.t === a.t ? 1 : ease(clamp((t - a.t) / (b.t - a.t)));
+  const [ax, ay] = centres[a.focus], [bx, by] = centres[b.focus];
+  return { scale: a.scale + (b.scale - a.scale) * k, x: ax + (bx - ax) * k, y: ay + (by - ay) * k };
+}
+
+window.renderAt = function (t) {
+  const view = cameraAt(t);
+  stage.style.transform = `translate(${960 - view.x * view.scale}px, ${540 - view.y * view.scale}px) scale(${view.scale})`;
+  // The terminal fades out as the closing card comes in.
+  terminal.style.opacity = 1 - ease(clamp((t - (cardStart - 0.3)) / 0.5));
+  document.getElementById("glow").style.opacity = 1;
+
+  let captionHtml = "", captionOpacity = 0;
+  for (const scene of scenes) {
+    const local = t - scene.start;
+    const fade = clamp(local / 0.25) * clamp((scene.end - t) / 0.25);
+    scene.element.style.opacity = fade;
+    let lastCommand = null, typing = null;
+    scene.lines.forEach((line, index) => {
+      let opacity = 1;
+      if (scene.spotlight && !scene.spotlight.keep.includes(index)) opacity = 1 - 0.5 * clamp((local - scene.spotlight.at) / 0.4);
+      line.element.style.opacity = opacity;
+    });
+    for (const line of scene.lines) {
+      if (local < line.at) { line.element.style.visibility = "hidden"; continue; }
+      line.element.style.visibility = "visible";
+      if (line.kind === "cmd") {
+        const progress = clamp((local - line.at) / line.duration);
+        const shown = Math.round(line.text.length * progress);
+        lastCommand = line;
+        typing = progress < 1 ? line : typing;
+        paint(line, shown, false);
+      } else if (line.kind === "error") {
+        const age = local - line.at;
+        const pop = 1 + 0.18 * Math.max(0, 1 - age / 0.25);
+        const shake = age < 0.5 ? Math.sin(age * 70) * 9 * (1 - age / 0.5) : 0;
+        paint(line, line.text.length, false);
+        line.element.style.transform = `translateX(${shake}px) scale(${pop})`;
+        line.element.style.transformOrigin = "left center";
+      } else if (line.kind === "good") {
+        paint(line, line.text.length, false);
+        line.element.style.textShadow = `0 0 ${18 * Math.max(0, 1 - (local - line.at) / 0.8)}px rgba(126, 231, 135, 0.8)`;
+      } else {
+        paint(line, line.text.length, false);
+      }
+    }
+    // The blinking cursor sits on the command being typed, or the last command.
+    const cursorLine = typing || lastCommand;
+    if (cursorLine && fade > 0) {
+      const lastIndex = scene.lines.indexOf(cursorLine);
+      const laterVisible = scene.lines.slice(lastIndex + 1).some((line) => local >= line.at);
+      const progress = clamp((local - cursorLine.at) / cursorLine.duration);
+      const blink = typing || Math.floor(t * 2) % 2 === 0;
+      if (!laterVisible && blink) paint(cursorLine, Math.round(cursorLine.text.length * progress), true);
+    }
+    if (scene.caption && local >= scene.caption.at && t < scene.end) {
+      const opacity = clamp((local - scene.caption.at) / 0.3) * clamp((scene.end - t) / 0.25);
+      if (opacity > captionOpacity) { captionOpacity = opacity; captionHtml = scene.caption.html; }
+    }
+  }
+  caption.innerHTML = captionHtml;
+  caption.style.opacity = captionOpacity;
+  caption.style.transform = `translateY(${(1 - captionOpacity) * 14}px)`;
+
+  const cardProgress = ease(clamp((t - cardStart) / 0.6));
+  card.style.opacity = cardProgress;
+  card.style.transform = `scale(${0.96 + 0.04 * cardProgress})`;
+};
+window.demoDuration = total;
+window.renderAt(0);
+</script>
+</body>
+</html>
