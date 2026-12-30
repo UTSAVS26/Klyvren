@@ -6,3 +6,10 @@ rules:
   cache-poisoning:
     ignore:
       - fuzz.yml
+
+# The welcome workflow needs `pull_request_target` so its reply also works on
+# pull requests from forks. It never checks out or runs code from the pull
+# request and passes event text only through environment variables.
+  dangerous-triggers:
+    ignore:
+      - welcome.yml

@@ -4,6 +4,14 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+
+- **`scripts/verify_release.sh` passes on Windows.** It removes the carriage return that Windows programs add to their output, and it waits (up to ten minutes) for PyPI to serve the new release instead of failing while the index catches up. It passes all ten checks for 0.1.0-rc.1.
+
+### Project
+
+- A short reply is posted when someone outside the project opens an issue or a pull request (`.github/workflows/welcome.yml`). Bots such as Dependabot, and the owner, members and collaborators, get none.
+
 ## [0.1.0-rc.1] - 2026-12-30
 
 The public interface and the file format are frozen from this version: changes before 1.0.0 must keep existing code and existing sealed files working (see `docs/STABILITY.md`, section 5). There are no code changes since 0.1.0-beta.1.
