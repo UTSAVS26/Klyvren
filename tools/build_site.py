@@ -313,22 +313,37 @@ def head(title, description, root_path):
     )
 
 
-def bar(root_path, current):
+def bar(root_path, current, current_slug=None):
     def link(label, href, key):
         mark = ' aria-current="page"' if current == key else ""
         return '<a href="%s"%s>%s</a>' % (href, mark, label)
 
-    return (
-        '<header class="bar t"><a class="brand" href="%s"><span class="mark"><img src="%sassets/logo.png" alt=""></span>Klyvren</a>'
+    theme_switch = ('<div class="switch" role="group" aria-label="Colour theme"><button type="button" data-theme-set="dark" aria-pressed="true">Dark</button>'
+                    '<button type="button" data-theme-set="light" aria-pressed="false">Light</button></div>')
+    brand = '<a class="brand" href="%s"><span class="mark"><img src="%sassets/logo.png" alt=""></span>Klyvren</a>' % (root_path, root_path)
+    header = (
+        '<header class="bar t">%s'
         '<nav aria-label="Main">%s%s%s<a href="%sreleases">Releases <span aria-hidden="true">&#8599;</span></a></nav>'
         '<div class="right"><button type="button" class="search-open" data-search-open>Search <kbd>Ctrl K</kbd></button>'
-        '<span class="pill">v%s</span>'
-        '<div class="switch" role="group" aria-label="Colour theme"><button type="button" data-theme-set="dark" aria-pressed="true">Dark</button>'
-        '<button type="button" data-theme-set="light" aria-pressed="false">Light</button></div>'
-        '<a href="%s">GitHub</a></div><div class="progress"></div></header>'
-        % (root_path, root_path, link("Home", root_path, "home"), link("Docs", root_path + "docs/install/", "docs"),
-           link("Security", root_path + "docs/security/", "security"), REPOSITORY + "/", version(), REPOSITORY)
+        '<span class="pill">v%s</span>%s<a class="github" href="%s">GitHub</a>'
+        '<button type="button" class="menu-button" data-menu-open aria-label="Open the menu" aria-expanded="false" aria-controls="drawer">'
+        '<span></span><span></span><span></span></button></div><div class="progress"></div></header>'
+        % (brand, link("Home", root_path, "home"), link("Docs", root_path + "docs/install/", "docs"),
+           link("Security", root_path + "docs/security/", "security"), REPOSITORY + "/", version(), theme_switch, REPOSITORY)
     )
+    drawer = (
+        '<div class="drawer" id="drawer" aria-hidden="true"><div class="drawer-top">%s'
+        '<button type="button" class="menu-close" data-menu-close aria-label="Close the menu">&times;</button></div>'
+        '<div class="drawer-body"><nav class="drawer-main" aria-label="Main">%s%s%s'
+        '<a href="%sreleases">Releases <span aria-hidden="true">&#8599;</span></a>'
+        '<a href="%s">GitHub <span aria-hidden="true">&#8599;</span></a></nav>'
+        '<div class="drawer-theme"><span>Colour theme</span>%s</div>'
+        '<h4>Documentation</h4>%s</div></div>'
+        % (brand, link("Home", root_path, "home"), link("Docs", root_path + "docs/install/", "docs"),
+           link("Security", root_path + "docs/security/", "security"), REPOSITORY + "/", REPOSITORY, theme_switch,
+           sidebar(PAGES, current_slug, root_path))
+    )
+    return header + drawer
 
 
 SEARCH_SHEET = (
@@ -436,7 +451,7 @@ def doc_page(position, pages, link_map):
     language_note = ('<div class="lang">Showing: <b id="lang-label">Command line</b><br>Switch with the tabs above the code.</div>' if has_tabs else "")
     page = (
         head("%s | Klyvren" % title, re.sub(r"<[^>]+>", "", lead) or title, root_path)
-        + '<body class="t"><a class="skip" href="#main">Skip to the content</a>' + atmosphere() + bar(root_path, "docs")
+        + '<body class="t"><a class="skip" href="#main">Skip to the content</a>' + atmosphere() + bar(root_path, "docs", slug)
         + '<div class="docs-wrap layer"><div class="docs">' + sidebar(pages, slug, root_path)
         + '<main class="content" id="main"><div class="crumbs"><a href="%sdocs/install/">Docs</a><span>&rsaquo;</span><span>%s</span><span>&rsaquo;</span>'
           '<span class="here">%s</span><span class="tag">%s</span></div><h1>%s</h1><p class="leadp">%s</p><article class="prose">%s</article>%s</main>'

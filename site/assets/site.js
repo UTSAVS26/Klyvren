@@ -296,4 +296,20 @@
       else if (event.key === 'Escape') { close(); }
     });
   }
+  (function () {
+    var drawer = document.getElementById('drawer');
+    if (!drawer) { return; }
+    var openers = document.querySelectorAll('[data-menu-open]');
+    var setOpen = function (state) {
+      drawer.classList.toggle('open', state);
+      drawer.setAttribute('aria-hidden', String(!state));
+      document.body.classList.toggle('menu-on', state);
+      openers.forEach(function (button) { button.setAttribute('aria-expanded', String(state)); });
+    };
+    openers.forEach(function (button) { button.addEventListener('click', function () { setOpen(true); }); });
+    drawer.querySelector('[data-menu-close]').addEventListener('click', function () { setOpen(false); });
+    drawer.addEventListener('click', function (event) { if (event.target.closest('a')) { setOpen(false); } });
+    document.addEventListener('keydown', function (event) { if (event.key === 'Escape') { setOpen(false); } });
+    window.matchMedia('(min-width: 861px)').addEventListener('change', function (event) { if (event.matches) { setOpen(false); } });
+  })();
 })();
