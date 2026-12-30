@@ -1,15 +1,38 @@
 name: Fuzz
 
-# Runs the fuzz targets in fuzz/ for a few minutes every week, and on demand.
-# They need nightly Rust, so they are not part of the normal CI.
+# Runs the fuzz targets in fuzz/ (they need nightly Rust, so they are not part
+# of the normal CI). How long each target is fuzzed depends on why it runs:
+#
+#   pull request that touches the parsers or the fuzz project    5 minutes
+#   merge into main                                              20 minutes
+#   merge into a release branch (release/** or v1.0.0 style)      15 minutes
+#   scheduled, on the 1st and 15th of each month                  50 minutes
+#   by hand                                                       as chosen (default 5 minutes)
+#
+# What the fuzzer learned is kept between runs (a cache), so a short run starts
+# where the long one stopped. Each run writes a table to its summary page. A
+# crash in the scheduled run also opens an issue; the crashing input is saved
+# as an artifact of the run for every kind of run.
 
 on:
+  pull_request:
+    paths:
+      - "crates/klyvren-format/**"
+      - "crates/klyvren-core/**"
+      - "fuzz/**"
+      - "Cargo.lock"
+      - ".github/workflows/fuzz.yml"
+  push:
+    branches:
+      - main
+      - "release/**"
+      - "v[0-9]*"
   schedule:
-    - cron: "17 3 * * 1"
+    - cron: "17 3 1,15 * *"
   workflow_dispatch:
     inputs:
       duration_seconds:
-        description: "Seconds to fuzz each target (the weekly run uses 300)"
+        description: "Seconds to fuzz each target"
         required: false
         default: "300"
         type: number
@@ -17,10 +40,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: fuzz-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # actions/checkout            3d3c42e5aac5ba805825da76410c181273ba90b1  v7.0.1
 # Swatinem/rust-cache         d1527c8f67ef9af357290475d4af4b0fab8f12e0  v2.9.3
 # taiki-e/install-action      22bcfa50df7492e061fabef284e558f934ac863e  v2.91.9
 # actions/upload-artifact     cf430e030ddbb5b0abf93d22962f4752f3646cd9  v7.0.2
+# actions/cache               55cc8345863c7cc4c66a329aec7e433d2d1c52a9  v6.1.0
 
 jobs:
   fuzz:
@@ -35,24 +63,99 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Choose how long to fuzz
+        id: duration
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REFERENCE: ${{ github.ref }}
+          REQUESTED_SECONDS: ${{ inputs.duration_seconds }}
+        run: |
+          set -eu
+          case "$EVENT_NAME" in
+            pull_request) seconds=300 ;;
+            schedule) seconds=3000 ;;
+            push)
+              if [ "$REFERENCE" = "refs/heads/main" ]; then seconds=1200; else seconds=900; fi
+              ;;
+            *)
+              seconds="${REQUESTED_SECONDS:-300}"
+              case "$seconds" in
+                ''|*[!0-9]*) echo "the fuzz time must be a whole number of seconds" >&2; exit 1 ;;
+              esac
+              ;;
+          esac
+          echo "seconds=$seconds" >> "$GITHUB_OUTPUT"
       - name: Install nightly Rust (cargo-fuzz needs it)
         run: rustup toolchain install nightly --profile minimal
+      # The caches below hold build files and fuzz inputs only. The one thing
+      # this workflow publishes is a crashing input, which is never executed,
+      # and a pull request can write only to its own cache scope, not to the
+      # one that main reads. So the cache-poisoning warning does not apply.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: fuzz
       - uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
         with:
           tool: cargo-fuzz
+      - name: Restore what earlier runs learned
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: fuzz/corpus/${{ matrix.target }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: |
+            fuzz-corpus-${{ matrix.target }}-
       # cargo-fuzz is installed as a musl binary and would otherwise build the
       # fuzz target for musl, where the sanitizer does not work.
       - name: Fuzz
         env:
-          DURATION_SECONDS: ${{ inputs.duration_seconds || 300 }}
+          DURATION_SECONDS: ${{ steps.duration.outputs.seconds }}
           FUZZ_TARGET: ${{ matrix.target }}
-        run: cargo +nightly fuzz run --target x86_64-unknown-linux-gnu "$FUZZ_TARGET" -- -max_total_time="$DURATION_SECONDS"
+        run: |
+          set -eu -o pipefail
+          cargo +nightly fuzz run --target x86_64-unknown-linux-gnu "$FUZZ_TARGET" -- \
+            -max_total_time="$DURATION_SECONDS" -print_final_stats=1 2>&1 | tee fuzz-output.txt
+      - name: Write the report
+        if: always()
+        env:
+          DURATION_SECONDS: ${{ steps.duration.outputs.seconds }}
+          FUZZ_TARGET: ${{ matrix.target }}
+          FUZZ_OUTCOME: ${{ job.status }}
+        run: |
+          set -u
+          executed=$(sed -n 's/^stat::number_of_executed_units: *//p' fuzz-output.txt | tail -1)
+          added=$(sed -n 's/^stat::new_units_added: *//p' fuzz-output.txt | tail -1)
+          {
+            echo "### Fuzz target \`$FUZZ_TARGET\`"
+            echo
+            echo "| Fuzzed for | Inputs tried | New paths found | Result |"
+            echo "|---|---|---|---|"
+            echo "| ${DURATION_SECONDS} seconds | ${executed:-unknown} | ${added:-unknown} | ${FUZZ_OUTCOME} |"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Keep any crashing input
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fuzz-crash-${{ matrix.target }}
           path: fuzz/artifacts/${{ matrix.target }}/*
+
+  report:
+    name: open an issue for a crash
+    needs: fuzz
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -eu
+          gh issue create --repo "$REPOSITORY" \
+            --title "Scheduled fuzzing run failed" \
+            --body "The scheduled fuzzing run failed. This usually means a fuzz target crashed. The crashing input is saved as an artifact named fuzz-crash-TARGET on the run: $RUN_URL
+
+          To fix it: download the file, copy it into fuzz/regressions/, fix the code, and add the file as a regression input (see fuzz/README.md)."
