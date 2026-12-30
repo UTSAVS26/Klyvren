@@ -4,7 +4,7 @@ Status: 0.1, experimental. This page records how long the command-line tool take
 
 ## 1. How the numbers were made
 
-- **Program:** `klyvren` built with `cargo build --release -p klyvren-cli`, version 0.1.0-alpha.3.
+- **Program:** `klyvren` built with `cargo build --release -p klyvren-cli`, version 0.1.0-beta.1.
 - **Machine:** Windows 11, Intel 12 cores / 14 threads, 32 GiB of memory.
 - **Method:** `python tools/measure_performance.py target/release/klyvren.exe` runs the real program, takes the median time of 3 runs and records the most memory the program held at any moment, polled every 2 ms. The data is random bytes in a file on disk.
 - **What a time includes:** starting the program, reading the file, the work, and writing the output file. For small files this is mostly the cost of starting a program, so the speed column is only meaningful for 10 MiB and above.

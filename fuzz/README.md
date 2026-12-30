@@ -15,7 +15,17 @@ Run one locally (needs nightly Rust and `cargo install cargo-fuzz`):
 cargo +nightly fuzz run parse_blob -- -max_total_time=60
 ```
 
-CI runs all four for a few minutes every week (`.github/workflows/fuzz.yml`). A crash is saved under `fuzz/artifacts/`; commit the file as a regression input.
+CI runs all four (`.github/workflows/fuzz.yml`):
+
+| When | Time per target |
+|---|---|
+| Pull request that changes the format or core crates, `fuzz/`, `Cargo.lock` or the workflow | 5 minutes |
+| Merge into `main` | 20 minutes |
+| Merge into a release branch (`release/**`, for example `release/1.0.0`) | 15 minutes |
+| The 1st and 15th of each month | 50 minutes, with a table in the run summary and an issue if a target crashes |
+| By hand: `gh workflow run fuzz.yml -f duration_seconds=3000` | as chosen |
+
+What the fuzzer learned is cached between runs, so a short run continues from the long one. A crash is saved as the artifact `fuzz-crash-TARGET` of the run (and under `fuzz/artifacts/` locally); commit the file as a regression input.
 
 ## Regression inputs
 

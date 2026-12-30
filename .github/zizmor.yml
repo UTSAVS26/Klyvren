@@ -1,0 +1,8 @@
+# The fuzz workflow keeps a cache of build files and fuzz inputs. Nothing from
+# that cache is published or run as a trusted result: the only thing the
+# workflow publishes is a crashing input, which is never executed. A pull
+# request can write only to its own cache scope, not to the one main reads.
+rules:
+  cache-poisoning:
+    ignore:
+      - fuzz.yml

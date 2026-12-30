@@ -30,9 +30,9 @@ Seal data with a key or a passphrase, hash, derive keys, sign and verify, with *
 
 | For | Command |
 |---|---|
-| **Command line** | `cargo install klyvren-cli --version 0.1.0-alpha.3` (installs the `klyvren` program) |
+| **Command line** | `cargo install klyvren-cli --version 0.1.0-beta.1` (installs the `klyvren` program) |
 | **Python** (3.9 or newer) | `pip install klyvren` |
-| **Rust** | `cargo add klyvren@0.1.0-alpha.3` |
+| **Rust** | `cargo add klyvren@0.1.0-beta.1` |
 
 The version is named for the command line and Rust because only pre-releases exist so far. Prebuilt programs for Linux, macOS and Windows, with `SHA256SUMS` and build attestations, are on the [releases page](https://github.com/UTSAVS26/Klyvren/releases). Then run `klyvren self-test`. [docs/INSTALL.md](docs/INSTALL.md) has the details, checks and fixes for common problems.
 
@@ -213,7 +213,8 @@ Until 1.0.0, two things get fixes: the newest published pre-release and the `mai
 ## Contributing, security and licence
 
 - **Contributing:** read [CONTRIBUTING.md](CONTRIBUTING.md). In short: no new cryptographic primitives, one change per pull request with tests, library code may not panic, and everything must pass `scripts/check.sh` ([how to run it](docs/DEVELOPMENT.md)). Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
-- **Security:** do not report vulnerabilities in public issues. Use the private channel in [SECURITY.md](SECURITY.md), which also lists response-time targets and scope.
+- **Questions and ideas:** use [Discussions](https://github.com/UTSAVS26/Klyvren/discussions). Issues are for bugs and planned work.
+- **Security:** do not report vulnerabilities in public issues or discussions. Use the private channel in [SECURITY.md](SECURITY.md), which also lists response-time targets and scope.
 - **Licence:** free and open source. Use it under the **MIT** licence ([LICENSE-MIT](LICENSE-MIT)) or the **Apache-2.0** licence ([LICENSE-APACHE](LICENSE-APACHE)), whichever suits you. Contributions are accepted under the same terms.
 
 Copyright (c) 2026 The Klyvren contributors.

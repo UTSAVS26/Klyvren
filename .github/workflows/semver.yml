@@ -1,9 +1,9 @@
 name: Semver
 
 # cargo-semver-checks compares the public Rust API of the three library crates
-# with the newest version on crates.io and reports changes that break callers.
-# It is informational until the API freeze (beta.1): the job always passes and
-# the report is in the job summary.
+# with the newest version on crates.io and fails on changes that break callers.
+# The API is frozen from 0.1.0-rc.1, so this is a required check. A deliberate
+# break needs a new major version (or, before 1.0, a new minor version).
 
 on:
   pull_request:
@@ -26,7 +26,7 @@ env:
 
 jobs:
   semver:
-    name: semver (informational)
+    name: semver
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -40,13 +40,12 @@ jobs:
         with:
           tool: cargo-semver-checks
       - name: Compare with the newest published version
-        continue-on-error: true
         run: |
           set -u
           status=0
           cargo semver-checks -p klyvren-format -p klyvren-core -p klyvren 2>&1 | tee semver.txt || status=$?
           {
-            echo "## cargo-semver-checks (informational until the API freeze)"
+            echo "## cargo-semver-checks"
             echo
             echo '```'
             cat semver.txt

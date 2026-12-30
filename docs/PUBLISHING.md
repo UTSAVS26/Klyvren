@@ -10,12 +10,13 @@ Done for 0.1.0-alpha.1:
 - [x] Two-factor authentication is on for GitHub, crates.io and PyPI.
 - [x] Trademark search for the name "Klyvren" (software, classes 9 and 42) is done.
 - [x] The repository is public, branch protection is on, and private vulnerability reporting and secret scanning are enabled.
+- [x] GitHub Discussions is on with the categories Announcements, Q&A, Ideas and Show and tell, for questions that are not bugs.
 
 Still open:
 
 - [ ] Outside reviewers have been invited to read `docs/FORMAT.md` and `docs/THREAT_MODEL.md` (see section 6 of the threat model).
 - [ ] Every release: `scripts/check.sh` passes, and so do the CI jobs `python`, `vectors` and `package`.
-- [ ] Every release: run the fuzz workflow (`gh workflow run fuzz.yml`) and read the result before tagging.
+- [ ] Every release: read the result of the latest scheduled fuzz run, or start one (`gh workflow run fuzz.yml -f duration_seconds=3000`), before tagging.
 - [ ] Every release: the GitHub milestone with the same title as the version (for example `0.1.0-alpha.3`) exists, and every issue in it is closed or moved to a later milestone. The release workflow checks this first and stops if it is not so (`scripts/check_milestone.sh VERSION` runs the same check).
 - [ ] Every release: `CHANGELOG.md` has a `## [VERSION]` section (the `[Unreleased]` heading renamed) before the tag is created. The release workflow and `scripts/release_notes.sh` fail without it.
 - [ ] Every release: read the open results of the scan workflows (see "Scans" below) and the code scanning alerts in the Security tab.
@@ -84,9 +85,9 @@ These workflows run on their own. None of them is a required check yet; a workfl
 | `dependency-review.yml` | pull requests | blocks a pull request that adds a dependency with a known vulnerability (moderate or worse) or a licence outside the list in `deny.toml` |
 | `scorecard.yml` | `main`, weekly | OpenSSF Scorecard; result at scorecard.dev and in the README badge |
 | `workflow-lint.yml` | changes under `.github/` | `actionlint` and `zizmor` on the workflow files |
-| `semver.yml` | pull requests, `main` | `cargo-semver-checks` against the newest version on crates.io; informational until the API freeze |
+| `semver.yml` | pull requests, `main` | `cargo-semver-checks` against the newest version on crates.io; a required check from the API freeze (0.1.0-rc.1) |
 | `coverage.yml` | pull requests, `main` | coverage report in the job summary and as an artifact |
 | `mutants.yml` | weekly, on demand | mutation testing of `klyvren-format` and `klyvren-core`; the missed mutants are in the job summary |
-| `fuzz.yml` | weekly, on demand | the four fuzz targets |
+| `fuzz.yml` | pull requests that change the parsers (5 minutes), `main` (20 minutes), release branches `release/**` (15 minutes), the 1st and 15th of each month (50 minutes, with a report and an issue if it crashes), on demand | the four fuzz targets; what the fuzzer learned is cached between runs |
 
 Every action is pinned by commit hash with the tag in a comment, and every job asks for the least permission it needs, with a comment saying why. Dependabot keeps the pins, the Rust crates, the separate `fuzz/` crate and the hash-pinned Python tools in `tools/requirements-ci.txt` up to date each week; its pull requests are read like any other. To check the workflows yourself: `pip install zizmor actionlint-py`, then `actionlint` and `zizmor .github/workflows`.

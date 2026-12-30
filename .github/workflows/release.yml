@@ -110,7 +110,7 @@ jobs:
           # action picks for "auto" on x86_64), so a moved tag cannot change the
           # build environment. Used on Linux only. Dependabot does not update
           # this digest; refresh it by hand when the image is updated on purpose.
-          container: quay.io/pypa/manylinux2014_x86_64@sha256:642f28f30ed41792fb450331a3be2e4b93df98146a61ca6b8cb3e56f2d98d413
+          container: quay.io/pypa/manylinux2014_x86_64@sha256:f81113e126974508e12937930bb5a5bcee46584068c63bad39b0c2f55b9ed302
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"

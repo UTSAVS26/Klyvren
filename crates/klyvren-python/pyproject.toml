@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "klyvren"
-version = "0.1.0a3"
+version = "0.1.0b1"
 description = "Klyvren: a small, hard-to-misuse cryptography toolkit (experimental, not audited)"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -13,7 +13,7 @@ license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
 authors = [{ name = "The Klyvren contributors" }]
 keywords = ["cryptography", "encryption", "aead", "signatures", "security"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Programming Language :: Rust",
     "Programming Language :: Python :: 3",
