@@ -10,6 +10,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Project
 
+- **A website**, built from `site/` and the Markdown files in `docs/` by `tools/build_site.py` (Python standard library only) and published to GitHub Pages by `.github/workflows/site.yml`. It has a landing page with a small sealing illustration and the demo video, and documentation pages for Install, Seal and open a file, and Use a passphrase, with code in the command line, Python and Rust, one search box and a dark and a light theme. A pull request that changes the site builds it and checks every link.
 - A short reply is posted when someone outside the project opens an issue or a pull request (`.github/workflows/welcome.yml` and the two `welcome-pull-request-*.yml` files; pull requests use two steps because GitHub blocks `pull_request_target` on public repositories). Bots such as Dependabot, and the owner, members and collaborators, get none.
 
 ## [0.1.0-rc.1] - 2026-12-30
