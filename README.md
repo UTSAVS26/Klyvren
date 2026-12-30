@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Klyvren: a small cryptography toolkit that is hard to misuse. For Rust, Python and the command line." width="100%">
+  <img src="assets/klyvren.png" alt="Klyvren: encrypt, secure, stay private. A small cryptography toolkit that is hard to misuse, for Rust, Python and the command line." width="460">
 </p>
 
 <p align="center">
@@ -30,17 +30,19 @@ Seal data with a key or a passphrase, hash, derive keys, sign and verify, with *
 
 | For | Command |
 |---|---|
-| **Command line** | `cargo install klyvren-cli --version 0.1.0-beta.1` (installs the `klyvren` program) |
+| **Command line** | `cargo install klyvren-cli --version 0.1.0-rc.1` (installs the `klyvren` program) |
 | **Python** (3.9 or newer) | `pip install klyvren` |
-| **Rust** | `cargo add klyvren@0.1.0-beta.1` |
+| **Rust** | `cargo add klyvren@0.1.0-rc.1` |
 
 The version is named for the command line and Rust because only pre-releases exist so far. Prebuilt programs for Linux, macOS and Windows, with `SHA256SUMS` and build attestations, are on the [releases page](https://github.com/UTSAVS26/Klyvren/releases). Then run `klyvren self-test`. [docs/INSTALL.md](docs/INSTALL.md) has the details, checks and fixes for common problems.
 
 ## See it work
 
 <p align="center">
-  <img src="assets/demo.svg" alt="A terminal session: generate a key, seal a note, inspect the sealed file, open it again, and see that a wrong context is refused with one short error." width="100%">
+  <a href="assets/klyvren-demo.mp4"><img src="assets/klyvren-demo.gif" alt="A real session on a .env file: seal it with one command, see that the sealed bytes are unreadable, open it and get the same bytes back, then see that one changed byte is refused with one short error." width="100%"></a>
 </p>
+
+<p align="center">A real session: every command runs the real program, and the picture shows what it printed. <a href="assets/klyvren-demo.mp4">Watch it as a video.</a></p>
 
 ## Use it
 

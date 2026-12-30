@@ -24,7 +24,7 @@ cargo add klyvren
 If your cargo does not pick a pre-release, name the version:
 
 ```
-cargo add klyvren@0.1.0-beta.1
+cargo add klyvren@0.1.0-rc.1
 ```
 
 Then, in your code:
@@ -60,7 +60,7 @@ import klyvren
 **From crates.io** (needs Rust):
 
 ```
-cargo install klyvren-cli --version 0.1.0-beta.1
+cargo install klyvren-cli --version 0.1.0-rc.1
 ```
 
 The version is needed while only pre-releases exist. This installs a program called `klyvren` into `~/.cargo/bin` (on Windows, `%USERPROFILE%\.cargo\bin`), which is on your path if you installed Rust with `rustup`.
@@ -107,7 +107,7 @@ Sealed files made by an older version open with a newer one, within the promises
 
 | Problem | Likely cause and fix |
 |---|---|
-| `cargo install` says no matching version | Add `--version 0.1.0-beta.1` (a pre-release must be named). |
+| `cargo install` says no matching version | Add `--version 0.1.0-rc.1` (a pre-release must be named). |
 | `pip install klyvren` finds no version | Your Python is older than 3.9, or your platform has no wheel. Use Python 3.9 or newer, or install the command-line program instead. |
 | `error: linker 'link.exe' not found` on Windows | Install the Microsoft C++ build tools. |
 | `klyvren: command not found` | The folder the program was installed in is not on your path. Add `~/.cargo/bin` to `PATH`. |
