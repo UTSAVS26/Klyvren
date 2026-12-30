@@ -81,6 +81,17 @@ record() {
   fi
 }
 
+# Programs on Windows end their lines with a carriage return as well as a newline,
+# and the shell keeps it. Every text read from such a program goes through this.
+without_carriage_returns() {
+  tr -d '\r'
+}
+
+# How long to wait for the PyPI index, which can show a new release a few minutes
+# after the upload: this many tries, this many seconds apart.
+PYPI_RETRY_COUNT=30
+PYPI_RETRY_SECONDS=20
+
 # The vectors hash printed by a self-test, from its output.
 vectors_hash_from() {
   grep -Eo '[0-9a-f]{64}' | head -n 1
@@ -93,7 +104,7 @@ echo
 echo "=== crates.io: install klyvren-cli and run self-test ==="
 cratesio_hash=""
 if cargo install klyvren-cli --version "$version" --locked --root "$temporary_folder/cargo" >"$temporary_folder/cargo.log" 2>&1 \
-   && output="$("$temporary_folder/cargo/bin/klyvren" self-test 2>&1)"; then
+   && output="$("$temporary_folder/cargo/bin/klyvren" self-test 2>&1 | without_carriage_returns)"; then
   echo "$output"
   cratesio_hash="$(echo "$output" | vectors_hash_from)"
   record "crates.io install and self-test" 0
@@ -112,8 +123,17 @@ if [ -d "$temporary_folder/environment/Scripts" ]; then
 else
   environment_python="$temporary_folder/environment/bin/python"
 fi
-if "$environment_python" -m pip install --quiet --no-cache-dir "klyvren==$python_version" >"$temporary_folder/pip.log" 2>&1 \
-   && output="$("$environment_python" -c 'import klyvren; checks, digest = klyvren.self_test(); print(f"self-test passed: {checks} checks"); print(f"vectors sha256: {digest}")' 2>&1)"; then
+pip_installed=1
+for _try in $(seq 1 "$PYPI_RETRY_COUNT"); do
+  if "$environment_python" -m pip install --quiet --no-cache-dir "klyvren==$python_version" >"$temporary_folder/pip.log" 2>&1; then
+    pip_installed=0
+    break
+  fi
+  echo "PyPI does not serve klyvren $python_version yet (try $_try of $PYPI_RETRY_COUNT), waiting"
+  sleep "$PYPI_RETRY_SECONDS"
+done
+if [ "$pip_installed" -eq 0 ] \
+   && output="$("$environment_python" -c 'import klyvren; checks, digest = klyvren.self_test(); print(f"self-test passed: {checks} checks"); print(f"vectors sha256: {digest}")' 2>&1 | without_carriage_returns)"; then
   echo "$output"
   pypi_hash="$(echo "$output" | vectors_hash_from)"
   record "PyPI install and self-test" 0
@@ -130,7 +150,7 @@ expected_hash=""
 if curl --fail --silent --show-error --location -o "$crate_file" \
      "$CRATE_DOWNLOAD_ADDRESS/klyvren-core/klyvren-core-$version.crate" \
    && tar -xzf "$crate_file" -C "$temporary_folder" "klyvren-core-$version/vectors/vectors.json"; then
-  expected_hash="$(hash_file "$temporary_folder/klyvren-core-$version/vectors/vectors.json")"
+  expected_hash="$(hash_file "$temporary_folder/klyvren-core-$version/vectors/vectors.json" | without_carriage_returns)"
   echo "published vectors.json: $expected_hash"
   echo "crates.io self-test:    ${cratesio_hash:-missing}"
   echo "PyPI self-test:         ${pypi_hash:-missing}"
@@ -226,22 +246,31 @@ if gh release download "v$version" --repo "$REPOSITORY" --dir "$release_folder" 
   # The crates.io upload has no attestation. The PyPI files are compared with the
   # attested files of the release instead: same names, same SHA-256.
   pypi_compare_ok=0
-  if curl --fail --silent --show-error --location -o "$temporary_folder/pypi.json" \
-       "https://pypi.org/pypi/klyvren/$python_version/json"; then
-    pypi_files="$("$python_command" -c 'import json, sys; [print(item["digests"]["sha256"] + "  " + item["filename"]) for item in json.load(open(sys.argv[1]))["urls"]]' "$temporary_folder/pypi.json" | LC_ALL=C sort)"
-    attested_python_files="$(cd "$release_folder" && for python_file in *.whl *.tar.gz; do
-        [ -f "$python_file" ] && echo "$(hash_file "$python_file")  $python_file"
-      done | LC_ALL=C sort)"
-    if [ -n "$pypi_files" ] && [ "$pypi_files" = "$attested_python_files" ]; then
-      echo "PyPI files are the attested files:"
-      echo "$pypi_files"
-    else
-      echo "PyPI files differ from the attested release files"
-      diff <(echo "$pypi_files") <(echo "$attested_python_files") || true
-      pypi_compare_ok=1
+  attested_python_files="$(cd "$release_folder" && for python_file in *.whl *.tar.gz; do
+      [ -f "$python_file" ] && echo "$(hash_file "$python_file")  $python_file"
+    done | without_carriage_returns | LC_ALL=C sort)"
+  pypi_files=""
+  pypi_listed=1
+  for _try in $(seq 1 "$PYPI_RETRY_COUNT"); do
+    if curl --fail --silent --show-error --location -o "$temporary_folder/pypi.json" \
+         "https://pypi.org/pypi/klyvren/$python_version/json"; then
+      pypi_listed=0
+      pypi_files="$("$python_command" -c 'import json, sys; [print(item["digests"]["sha256"] + "  " + item["filename"]) for item in json.load(open(sys.argv[1]))["urls"]]' "$temporary_folder/pypi.json" | without_carriage_returns | LC_ALL=C sort)"
+      # The index may list the files one after another: wait until all are there.
+      [ "$pypi_files" = "$attested_python_files" ] && break
     fi
-  else
+    echo "PyPI does not list every file of klyvren $python_version yet (try $_try of $PYPI_RETRY_COUNT), waiting"
+    sleep "$PYPI_RETRY_SECONDS"
+  done
+  if [ "$pypi_listed" -ne 0 ]; then
     echo "could not read the file list of klyvren $python_version from PyPI"
+    pypi_compare_ok=1
+  elif [ -n "$pypi_files" ] && [ "$pypi_files" = "$attested_python_files" ]; then
+    echo "PyPI files are the attested files:"
+    echo "$pypi_files"
+  else
+    echo "PyPI files differ from the attested release files"
+    diff <(echo "$pypi_files") <(echo "$attested_python_files") || true
     pypi_compare_ok=1
   fi
   record "PyPI files are the attested release files" "$pypi_compare_ok"
