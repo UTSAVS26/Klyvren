@@ -1,19 +1,15 @@
 name: Welcome
 
-# Posts one short reply when someone outside the project opens an issue or a pull
-# request. It skips bots (Dependabot, GitHub Actions) and the owner, members and
-# collaborators of the repository.
+# Posts one short reply when someone outside the project opens an issue. It skips
+# bots (Dependabot, GitHub Actions) and the owner, members and collaborators of
+# the repository.
 #
-# `pull_request_target` is used so the reply also works for pull requests from
-# forks, whose normal token cannot write. This is safe here because the workflow
-# never checks out or runs any code from the pull request: it only reads the
-# author name and the author type from the event and calls `gh`. Text from the
-# event goes through environment variables, never into the script itself.
+# Pull requests are answered by `welcome-pull-request-note.yml` and
+# `welcome-pull-request-reply.yml`, because GitHub blocks the
+# `pull_request_target` trigger on public repositories by default.
 
 on:
   issues:
-    types: [opened]
-  pull_request_target:
     types: [opened]
 
 permissions: {}
@@ -26,30 +22,19 @@ jobs:
     # Not a bot, and not someone who already works on the repository.
     if: >-
       github.event.sender.type != 'Bot' &&
-      !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
-        github.event.issue.author_association || github.event.pull_request.author_association)
+      !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
     permissions:
       issues: write
-      pull-requests: write
     steps:
       - name: Post the reply
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
-          EVENT_NAME: ${{ github.event_name }}
-          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+          NUMBER: ${{ github.event.issue.number }}
           AUTHOR: ${{ github.event.sender.login }}
         run: |
-          if [ "$EVENT_NAME" = "issues" ]; then
-            body="Thank you @${AUTHOR}, your issue is received. The maintainer reads every issue and will reply here.
+          body="Thank you @${AUTHOR}, your issue is received. The maintainer reads every issue and will reply here.
 
           - Questions and ideas are welcome in [Discussions](https://github.com/${REPOSITORY}/discussions) too.
           - If this is a security problem, do not post details here. Send it as a private report instead: https://github.com/${REPOSITORY}/security/advisories/new (see SECURITY.md)."
-          else
-            body="Thank you @${AUTHOR}, your pull request is received. The maintainer will review it.
-
-          - The checks run on their own; a failing check is the first thing to look at.
-          - See CONTRIBUTING.md for the rules (signed commits, tests).
-          - Please link the issue this closes, with a line such as \`Closes #123\`."
-          fi
           gh api --method POST "repos/${REPOSITORY}/issues/${NUMBER}/comments" -f body="$body" >/dev/null

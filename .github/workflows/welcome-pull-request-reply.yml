@@ -1,0 +1,53 @@
+name: Welcome pull request reply
+
+# Second half of the reply to a new pull request. It starts after
+# `welcome-pull-request-note.yml` finishes and always runs the version of this
+# file on the main branch, with a token that may comment.
+#
+# The only thing taken from the pull request run is a number. It is checked to be
+# digits only, and everything else (author, author type, relation to the
+# repository) is read again from the GitHub API. Nothing from the pull request is
+# checked out or run. The reply is skipped for bots and for the owner, members and
+# collaborators of the repository.
+
+on:
+  workflow_run:
+    workflows: ["Welcome pull request note"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  reply:
+    name: reply
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.event.workflow_run.conclusion == 'success'
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      - name: Post the reply
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_IDENTIFIER: ${{ github.event.workflow_run.id }}
+        run: |
+          gh run download "$RUN_IDENTIFIER" --repo "$REPOSITORY" --name pull-request-number
+          number="$(cat pull-request-number.txt)"
+          case "$number" in
+            ''|*[!0-9]*) echo "The saved pull request number is not a number."; exit 1 ;;
+          esac
+          author="$(gh api "repos/${REPOSITORY}/pulls/${number}" --jq .user.login)"
+          author_type="$(gh api "repos/${REPOSITORY}/pulls/${number}" --jq .user.type)"
+          association="$(gh api "repos/${REPOSITORY}/pulls/${number}" --jq .author_association)"
+          if [ "$author_type" = "Bot" ]; then exit 0; fi
+          case "$association" in
+            OWNER|MEMBER|COLLABORATOR) exit 0 ;;
+          esac
+          body="Thank you @${author}, your pull request is received. The maintainer will review it.
+
+          - The checks run on their own; a failing check is the first thing to look at.
+          - See CONTRIBUTING.md for the rules (signed commits, tests).
+          - Please link the issue this closes, with a line such as \`Closes #123\`."
+          gh api --method POST "repos/${REPOSITORY}/issues/${number}/comments" -f body="$body" >/dev/null

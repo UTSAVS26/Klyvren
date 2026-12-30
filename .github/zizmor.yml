@@ -7,9 +7,9 @@ rules:
     ignore:
       - fuzz.yml
 
-# The welcome workflow needs `pull_request_target` so its reply also works on
-# pull requests from forks. It never checks out or runs code from the pull
-# request and passes event text only through environment variables.
+# The pull request reply needs `workflow_run` so it can comment on pull requests
+# from forks. It runs from the main branch, takes only a number from the pull
+# request run (checked to be digits) and reads everything else from the API.
   dangerous-triggers:
     ignore:
-      - welcome.yml
+      - welcome-pull-request-reply.yml
