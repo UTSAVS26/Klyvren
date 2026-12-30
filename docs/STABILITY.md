@@ -1,6 +1,6 @@
 # Stability and deprecation
 
-This page says what Klyvren promises about its interfaces and how something is retired. The promises start with 1.0.0. Until then every pre-release may change anything, and each change is in [CHANGELOG.md](../CHANGELOG.md). What counts as a stable file format is in [COMPATIBILITY.md](COMPATIBILITY.md).
+This page says what Klyvren promises about its interfaces and how something is retired. The promises start with 1.0.0. The public API and the file format are frozen from 0.1.0-rc.1 (section 5); before that every pre-release could change anything. Each change is in [CHANGELOG.md](../CHANGELOG.md). What counts as a stable file format is in [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## 1. What is covered from 1.0.0
 
@@ -42,3 +42,12 @@ A security defect is the exception. If an interface cannot be made safe, it may 
 ## 4. What never changes
 
 A release never turns a failing check into a passing one in a way that weakens a claim in [THREAT_MODEL.md](THREAT_MODEL.md). Limits can be loosened only if the threat model still holds; they are tightened only by a security fix.
+
+## 5. The freeze from 0.1.0-rc.1
+
+From the first release candidate until 1.0.0:
+
+- The public API (section 1), the command line, the file and blob formats and the published test vectors do not change. The `semver` check compares every pull request with the newest published version and must pass.
+- Allowed: fixes for defects, documentation, tests, and changes that touch no interface. A fix for a security defect may change an interface only as section 3 allows, with an advisory and a changelog entry.
+- A change to an interface needs a new release candidate, and the release notes say what changed and why.
+- Pre-release versions are published for people to test; nothing in a release candidate is promised to be final until 1.0.0 is released.

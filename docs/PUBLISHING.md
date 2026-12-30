@@ -84,7 +84,7 @@ These workflows run on their own. None of them is a required check yet; a workfl
 | `dependency-review.yml` | pull requests | blocks a pull request that adds a dependency with a known vulnerability (moderate or worse) or a licence outside the list in `deny.toml` |
 | `scorecard.yml` | `main`, weekly | OpenSSF Scorecard; result at scorecard.dev and in the README badge |
 | `workflow-lint.yml` | changes under `.github/` | `actionlint` and `zizmor` on the workflow files |
-| `semver.yml` | pull requests, `main` | `cargo-semver-checks` against the newest version on crates.io; informational until the API freeze |
+| `semver.yml` | pull requests, `main` | `cargo-semver-checks` against the newest version on crates.io; a required check from the API freeze (0.1.0-rc.1) |
 | `coverage.yml` | pull requests, `main` | coverage report in the job summary and as an artifact |
 | `mutants.yml` | weekly, on demand | mutation testing of `klyvren-format` and `klyvren-core`; the missed mutants are in the job summary |
 | `fuzz.yml` | weekly, on demand | the four fuzz targets |
