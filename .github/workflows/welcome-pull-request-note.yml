@@ -1,0 +1,31 @@
+name: Welcome pull request note
+
+# First half of the reply to a new pull request. This workflow runs with the
+# read-only token GitHub gives to pull requests from forks, so it cannot comment.
+# It only records the pull request number. `welcome-pull-request-reply.yml` then
+# runs from the main branch with a write token and posts the comment.
+#
+# Nothing from the pull request is checked out or run here.
+
+on:
+  pull_request:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  note:
+    name: note
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Record the pull request number
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: printf '%s' "$NUMBER" > pull-request-number.txt
+      - name: Save the number
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pull-request-number
+          path: pull-request-number.txt
+          retention-days: 1

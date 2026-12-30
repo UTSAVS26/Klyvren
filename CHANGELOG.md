@@ -10,7 +10,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Project
 
-- A short reply is posted when someone outside the project opens an issue or a pull request (`.github/workflows/welcome.yml`). Bots such as Dependabot, and the owner, members and collaborators, get none.
+- A short reply is posted when someone outside the project opens an issue or a pull request (`.github/workflows/welcome.yml` and the two `welcome-pull-request-*.yml` files; pull requests use two steps because GitHub blocks `pull_request_target` on public repositories). Bots such as Dependabot, and the owner, members and collaborators, get none.
 
 ## [0.1.0-rc.1] - 2026-12-30
 
