@@ -1,0 +1,36 @@
+{
+  "sections": ["Start", "Guides", "Reference", "Trust"],
+  "pages": [
+    {"slug": "install", "source": "docs/INSTALL.md", "section": "Start", "label": "Install"},
+    {"slug": "quickstart", "source": "docs/QUICKSTART.md", "section": "Start", "label": "Quickstart"},
+    {"slug": "seal-and-open", "source": "docs/guides/seal-and-open.md", "section": "Guides", "label": "Seal and open a file"},
+    {"slug": "use-a-passphrase", "source": "docs/guides/use-a-passphrase.md", "section": "Guides", "label": "Use a passphrase"},
+    {"slug": "api", "source": "docs/API.md", "section": "Reference", "label": "Command line and API"},
+    {"slug": "format", "source": "docs/FORMAT.md", "section": "Reference", "label": "File format"},
+    {"slug": "limits", "source": "docs/LIMITS.md", "section": "Reference", "label": "Limits"},
+    {"slug": "errors", "source": "docs/ERRORS.md", "section": "Reference", "label": "Errors"},
+    {"slug": "architecture", "source": "docs/ARCHITECTURE.md", "section": "Reference", "label": "Architecture"},
+    {"slug": "performance", "source": "docs/PERFORMANCE.md", "section": "Reference", "label": "Performance"},
+    {"slug": "migration", "source": "docs/MIGRATION.md", "section": "Reference", "label": "Migration"},
+    {"slug": "threat-model", "source": "docs/THREAT_MODEL.md", "section": "Trust", "label": "Threat model"},
+    {"slug": "key-lifecycle", "source": "docs/KEY_LIFECYCLE.md", "section": "Trust", "label": "Key lifecycle"},
+    {"slug": "stability", "source": "docs/STABILITY.md", "section": "Trust", "label": "Stability promise"},
+    {"slug": "compatibility", "source": "docs/COMPATIBILITY.md", "section": "Trust", "label": "Compatibility"},
+    {"slug": "verify", "source": "docs/VERIFY.md", "section": "Trust", "label": "Verify a release"},
+    {"slug": "review-guide", "source": "docs/REVIEW_GUIDE.md", "section": "Trust", "label": "Review guide"},
+    {"slug": "security", "source": "SECURITY.md", "section": "Trust", "label": "Security policy"}
+  ],
+  "not_on_site": ["docs/DEVELOPMENT.md", "docs/PUBLISHING.md", "docs/ROADMAP.md"],
+  "stats": [
+    {"number": "207", "suffix": "", "what": "shared test vectors", "sub": "Rust, Python and the command line agree", "checked_in": "docs/INSTALL.md"},
+    {"number": "50", "suffix": " min", "what": "of fuzzing", "sub": "about 2.2 billion inputs"},
+    {"number": "0", "suffix": "", "what": "crashes found", "sub": "by the long fuzz run"},
+    {"number": "3", "suffix": "", "what": "ways to use it", "sub": "one sealed file format"}
+  ],
+  "cards": [
+    {"title": "Seal and open", "body": "Encrypt a file with a key or a passphrase. Change one byte and it refuses to open."},
+    {"title": "Sign and verify", "body": "Prove who made a file. Signatures are bound to a context so they cannot be replayed."},
+    {"title": "Same in every language", "body": "The Rust, Python and command-line tools read each other's files, checked by shared test vectors."}
+  ],
+  "marquee": ["Rust", "Python", "Command line", "XChaCha20-Poly1305", "Argon2id", "Ed25519", "HKDF-SHA-256", "One short error", "MIT OR Apache-2.0"]
+}
