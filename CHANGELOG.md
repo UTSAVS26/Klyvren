@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Pre-release versions may change without notice.
+All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). From 0.1.0-rc.1 the public interface and the file format are frozen (see [the stability promise](docs/STABILITY.md)); the versions before it changed both.
 
 ## [Unreleased]
 

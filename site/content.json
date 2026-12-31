@@ -18,7 +18,8 @@
     {"slug": "compatibility", "source": "docs/COMPATIBILITY.md", "section": "Trust", "label": "Compatibility"},
     {"slug": "verify", "source": "docs/VERIFY.md", "section": "Trust", "label": "Verify a release"},
     {"slug": "review-guide", "source": "docs/REVIEW_GUIDE.md", "section": "Trust", "label": "Review guide"},
-    {"slug": "security", "source": "SECURITY.md", "section": "Trust", "label": "Security policy"}
+    {"slug": "security", "source": "SECURITY.md", "section": "Trust", "label": "Security policy"},
+    {"slug": "changelog", "source": "CHANGELOG.md", "section": "Trust", "label": "Changelog"}
   ],
   "not_on_site": ["docs/DEVELOPMENT.md", "docs/PUBLISHING.md", "docs/ROADMAP.md"],
   "stats": [
