@@ -18,6 +18,7 @@
 Seal data with a key or a passphrase, hash, derive keys, sign and verify, with **one obvious way to do each**. Klyvren invents no cryptography: it combines widely reviewed algorithms behind a small API, and puts its own effort into the parts where real systems fail (nonces, keys, errors, file format).
 
 <p align="center">
+  <a href="https://utsavs26.github.io/Klyvren/">Website</a> ·
   <a href="#install">Install</a> ·
   <a href="#use-it">Use it</a> ·
   <a href="#how-it-works">How it works</a> ·
@@ -199,6 +200,8 @@ You do not have to trust the authors.
 - CI runs on Linux, macOS and Windows, with CodeQL, dependency review, fuzzing, mutation testing and an [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/UTSAVS26/Klyvren).
 
 ## Documentation
+
+The same pages are on the [website](https://utsavs26.github.io/Klyvren/), with search and a sealing demo.
 
 | Use it | Understand it | Trust it | Work on it |
 |---|---|---|---|
