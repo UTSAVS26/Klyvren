@@ -3,6 +3,7 @@
   "pages": [
     {"slug": "install", "source": "docs/INSTALL.md", "section": "Start", "label": "Install"},
     {"slug": "quickstart", "source": "docs/QUICKSTART.md", "section": "Start", "label": "Quickstart"},
+    {"slug": "comparison", "source": "docs/COMPARISON.md", "section": "Start", "label": "Compared with other tools"},
     {"slug": "seal-and-open", "source": "docs/guides/seal-and-open.md", "section": "Guides", "label": "Seal and open a file"},
     {"slug": "use-a-passphrase", "source": "docs/guides/use-a-passphrase.md", "section": "Guides", "label": "Use a passphrase"},
     {"slug": "api", "source": "docs/API.md", "section": "Reference", "label": "Command line and API"},
