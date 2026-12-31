@@ -297,19 +297,37 @@ def theme_script():
     return "try{var t=localStorage.getItem('klyvren-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}"
 
 
-def head(title, description, root_path):
+def head(title, description, root_path, page_path=None):
+    if len(description) > 200:
+        description = description[:200].rsplit(" ", 1)[0].rstrip(",.;:") + "\u2026"
     script = theme_script()
     digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
     policy = ("default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; script-src 'self' 'sha256-%s'; "
               "connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'" % digest)
+    share = ""
+    if page_path is not None:
+        address = SITE_ADDRESS + page_path
+        text = html.escape(description, quote=True)
+        name = html.escape(title, quote=True)
+        share = (
+            '<link rel="canonical" href="%s">\n<meta name="theme-color" content="#0c0a14">\n'
+            '<meta property="og:type" content="website">\n<meta property="og:site_name" content="Klyvren">\n'
+            '<meta property="og:title" content="%s">\n<meta property="og:description" content="%s">\n'
+            '<meta property="og:url" content="%s">\n<meta property="og:image" content="%sassets/social-preview.png">\n'
+            '<meta property="og:image:width" content="1280">\n<meta property="og:image:height" content="640">\n'
+            '<meta property="og:image:alt" content="Klyvren: encrypt, sign and open files without guessing the settings">\n'
+            '<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:title" content="%s">\n'
+            '<meta name="twitter:description" content="%s">\n<meta name="twitter:image" content="%sassets/social-preview.png">\n'
+            % (address, name, text, address, SITE_ADDRESS, name, text, SITE_ADDRESS)
+        )
     return (
         '<!doctype html>\n<html lang="en" data-theme="dark">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         '<meta http-equiv="Content-Security-Policy" content="%s">\n'
         '<meta name="root" content="%s">\n<meta name="description" content="%s">\n<title>%s</title>\n'
-        '<link rel="icon" href="%sassets/logo.png">\n<link rel="stylesheet" href="%sassets/style.css">\n'
+        '%s<link rel="icon" href="%sassets/logo.png">\n<link rel="stylesheet" href="%sassets/style.css">\n'
         '<script>%s</script>\n</head>\n'
-        % (policy, root_path, html.escape(description, quote=True), html.escape(title), root_path, root_path, script)
+        % (policy, root_path, html.escape(description, quote=True), html.escape(title), share, root_path, root_path, script)
     )
 
 
@@ -379,7 +397,7 @@ def landing():
     body = (
         head("Klyvren: encrypt, sign and open files without guessing the settings",
              "Klyvren is an open-source toolkit for Rust, Python and the command line. One sealed file format, one short error, no way to hold it wrong.",
-             root_path)
+             root_path, "")
         + '<body class="t"><a class="skip" href="#main">Skip to the content</a>' + atmosphere() + bar(root_path, "home") + '<main id="main">'
         '<section class="hero"><div class="intro">'
         '<div class="badge pop"><b>NEW</b>Release candidate: interface and file format frozen</div>'
@@ -450,7 +468,7 @@ def doc_page(position, pages, link_map):
     has_tabs = "tabset" in content
     language_note = ('<div class="lang">Showing: <b id="lang-label">Command line</b><br>Switch with the tabs above the code.</div>' if has_tabs else "")
     page = (
-        head("%s | Klyvren" % title, re.sub(r"<[^>]+>", "", lead) or title, root_path)
+        head("%s | Klyvren" % title, re.sub(r"<[^>]+>", "", lead) or title, root_path, "docs/%s/" % slug)
         + '<body class="t"><a class="skip" href="#main">Skip to the content</a>' + atmosphere() + bar(root_path, "docs", slug)
         + '<div class="docs-wrap layer"><div class="docs">' + sidebar(pages, slug, root_path)
         + '<main class="content" id="main"><div class="crumbs"><a href="%sdocs/install/">Docs</a><span>&rsaquo;</span><span>%s</span><span>&rsaquo;</span>'
@@ -490,6 +508,11 @@ def build(destination):
         encoding="utf-8", newline="\n")
     (destination / "search.json").write_text(json.dumps(search, ensure_ascii=False), encoding="utf-8", newline="\n")
     (destination / ".nojekyll").write_text("", encoding="utf-8")
+    addresses = [SITE_ADDRESS] + [SITE_ADDRESS + "docs/%s/" % page_slug for page_slug, _s, _p, _l in PAGES]
+    (destination / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n%s</urlset>\n'
+        % "".join("<url><loc>%s</loc></url>\n" % address for address in addresses), encoding="utf-8", newline="\n")
+    (destination / "robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: %ssitemap.xml\n" % SITE_ADDRESS, encoding="utf-8", newline="\n")
     (destination / "404.html").write_text(
         head("Page not found | Klyvren", "Page not found", "/Klyvren/") + '<body class="t"><main class="section"><h1>Page not found</h1>'
         '<p><a href="/Klyvren/">Back to the Klyvren home page</a></p></main></body></html>\n', encoding="utf-8", newline="\n")
