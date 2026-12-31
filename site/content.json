@@ -6,6 +6,7 @@
     {"slug": "comparison", "source": "docs/COMPARISON.md", "section": "Start", "label": "Compared with other tools"},
     {"slug": "seal-and-open", "source": "docs/guides/seal-and-open.md", "section": "Guides", "label": "Seal and open a file"},
     {"slug": "use-a-passphrase", "source": "docs/guides/use-a-passphrase.md", "section": "Guides", "label": "Use a passphrase"},
+    {"slug": "real-uses", "source": "docs/guides/real-uses.md", "section": "Guides", "label": "Real uses"},
     {"slug": "api", "source": "docs/API.md", "section": "Reference", "label": "Command line and API"},
     {"slug": "format", "source": "docs/FORMAT.md", "section": "Reference", "label": "File format"},
     {"slug": "limits", "source": "docs/LIMITS.md", "section": "Reference", "label": "Limits"},
