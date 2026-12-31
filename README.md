@@ -211,6 +211,8 @@ The same pages are on the [website](https://utsavs26.github.io/Klyvren/), with s
 | [Errors](docs/ERRORS.md) | [Key lifecycle](docs/KEY_LIFECYCLE.md) | [Security policy](SECURITY.md) | [Performance](docs/PERFORMANCE.md) |
 | [Migrating between versions](docs/MIGRATION.md) | [Compatibility](docs/COMPATIBILITY.md) and [stability](docs/STABILITY.md) | [Roadmap to 1.0.0](docs/ROADMAP.md) | [Changelog](CHANGELOG.md) |
 
+Not sure Klyvren is the right tool? [Klyvren compared with other tools](docs/COMPARISON.md) says where age, GnuPG and libsodium are the better choice.
+
 ### Which versions are supported
 
 Until 1.0.0, two things get fixes: the newest published pre-release and the `main` branch. A fix lands on `main` first and is released as a new pre-release. A yanked version or an older pre-release gets no fixes; move to the newest pre-release.
