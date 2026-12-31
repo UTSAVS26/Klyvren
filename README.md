@@ -13,7 +13,7 @@
 </p>
 
 > [!WARNING]
-> **Klyvren is an experimental pre-release. It has had no independent security review and must not be used to protect real secrets.** APIs and file formats may change without notice.
+> **Klyvren is a release candidate (0.1.0-rc.1). It has had no independent security review and must not be used to protect real secrets.** The interface and the file format are frozen: changes before 1.0.0 must keep existing code and existing sealed files working (see [stability](docs/STABILITY.md)).
 
 Seal data with a key or a passphrase, hash, derive keys, sign and verify, with **one obvious way to do each**. Klyvren invents no cryptography: it combines widely reviewed algorithms behind a small API, and puts its own effort into the parts where real systems fail (nonces, keys, errors, file format).
 

@@ -13,7 +13,7 @@ Klyvren comes in three forms: a Rust library, a Python package and a command-lin
 
 On Windows, building Rust programs needs the Microsoft C++ build tools; `rustup-init` offers to install them.
 
-While only pre-releases exist (`0.1.0-alpha.N`), some tools skip pre-releases unless you ask for one. The commands below say so where it matters. Once a stable version exists, plain commands pick it.
+While only pre-releases exist (currently `0.1.0-rc.1`), some tools skip pre-releases unless you ask for one. The commands below say so where it matters. Once a stable version exists, plain commands pick it.
 
 ## 2. Rust library
 
