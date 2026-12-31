@@ -207,7 +207,7 @@ The same pages are on the [website](https://utsavs26.github.io/Klyvren/), with s
 |---|---|---|---|
 | [Install](docs/INSTALL.md) | [Architecture](docs/ARCHITECTURE.md) (diagrams) | [Threat model](docs/THREAT_MODEL.md) | [CONTRIBUTING](CONTRIBUTING.md) |
 | [Quick start](docs/QUICKSTART.md) | [File format](docs/FORMAT.md) (the exact bytes) | [Verify it yourself](docs/VERIFY.md) | [Development](docs/DEVELOPMENT.md) (build, test, layout) |
-| [API](docs/API.md) | [Limits and defaults](docs/LIMITS.md) | [Reviewer's guide](docs/REVIEW_GUIDE.md) | [Publishing a release](docs/PUBLISHING.md) |
+| [API](docs/API.md) | [Limits and defaults](docs/LIMITS.md) | [Reviewer's guide](docs/REVIEW_GUIDE.md) | [Releases](https://github.com/UTSAVS26/Klyvren/releases) |
 | [Errors](docs/ERRORS.md) | [Key lifecycle](docs/KEY_LIFECYCLE.md) | [Security policy](SECURITY.md) | [Performance](docs/PERFORMANCE.md) |
 | [Migrating between versions](docs/MIGRATION.md) | [Compatibility](docs/COMPATIBILITY.md) and [stability](docs/STABILITY.md) | [Roadmap to 1.0.0](docs/ROADMAP.md) | [Changelog](CHANGELOG.md) |
 

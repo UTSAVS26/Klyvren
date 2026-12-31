@@ -14,7 +14,8 @@ name: Release
 #      software bills of materials, SHA256SUMS, a provenance file with the build
 #      attestation of every file, and the release notes. The admin reads it and
 #      publishes it.
-# See docs/PUBLISHING.md.
+# One-time setup of the two trusted publishers and the two environments is written
+# next to the jobs that use them (`publish-crates` and `publish-pypi`).
 
 on:
   push:
@@ -239,8 +240,10 @@ jobs:
     # Starts only after the crates are on crates.io, so a release is never on PyPI
     # alone. The upload skips files PyPI already has, so it is safe to run again.
     # Uses PyPI "trusted publishing": no password or token is stored in GitHub.
-    # Set it up once on pypi.org (see docs/PUBLISHING.md) and create a GitHub
-    # environment named "pypi".
+    # Set it up once on pypi.org: add a trusted publisher for the project
+    # klyvren (owner UTSAVS26, repository Klyvren, workflow release.yml,
+    # environment pypi), and create a GitHub environment named "pypi" with the
+    # repository admin as a required reviewer.
     environment: pypi
     permissions:
       id-token: write # trusted publishing to PyPI
@@ -261,9 +264,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Uses crates.io "trusted publishing": no token is stored in GitHub. Set it
-    # up once for each crate on crates.io (see docs/PUBLISHING.md) and create a
-    # GitHub environment named "crates-io" with required reviewers, so the job
-    # waits for a person to approve it, as the "pypi" environment does.
+    # up once for each of the four crates on crates.io (klyvren-format,
+    # klyvren-core, klyvren, klyvren-cli): Settings, Trusted Publishing, add a
+    # GitHub publisher with owner UTSAVS26, repository Klyvren, workflow
+    # release.yml and environment crates-io. Create a GitHub environment named
+    # "crates-io" with required reviewers, so the job waits for a person to
+    # approve it, as the "pypi" environment does.
     environment: crates-io
     permissions:
       contents: read # check out the code
