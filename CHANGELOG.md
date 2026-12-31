@@ -10,6 +10,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Project
 
+- `docs/PUBLISHING.md` is removed. The steps of a release are at the top of `.github/workflows/release.yml`, and the one-time setup of the trusted publishers and environments is written next to the jobs that use them.
 - **A "Real uses" guide** (`docs/guides/real-uses.md`, also on the website) shows six jobs with commands: sealing a `.env` file, a passphrase backup, a value stored by an application, signing a release, one key for each purpose, and checking a download.
 - **A comparison page** (`docs/COMPARISON.md`, also on the website) says when to use Klyvren and when age, GnuPG, libsodium or a TLS library is the better choice. Wide tables on the website now fit without scrolling sideways.
 - **A website**, built from `site/` and the Markdown files in `docs/` by `tools/build_site.py` (Python standard library only) and published to GitHub Pages by `.github/workflows/site.yml`. It has a landing page with a small sealing illustration and the demo video, and documentation pages for Install, Seal and open a file, and Use a passphrase, with code in the command line, Python and Rust, one search box and a dark and a light theme. A pull request that changes the site builds it and checks every link.

@@ -23,7 +23,7 @@
     {"slug": "security", "source": "SECURITY.md", "section": "Trust", "label": "Security policy"},
     {"slug": "changelog", "source": "CHANGELOG.md", "section": "Trust", "label": "Changelog"}
   ],
-  "not_on_site": ["docs/DEVELOPMENT.md", "docs/PUBLISHING.md", "docs/ROADMAP.md"],
+  "not_on_site": ["docs/DEVELOPMENT.md", "docs/ROADMAP.md"],
   "stats": [
     {"number": "207", "suffix": "", "what": "shared test vectors", "sub": "Rust, Python and the command line agree", "checked_in": "docs/INSTALL.md"},
     {"number": "50", "suffix": " min", "what": "of fuzzing", "sub": "about 2.2 billion inputs"},

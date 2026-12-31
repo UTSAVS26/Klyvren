@@ -57,7 +57,7 @@ maturin develop --release
 pytest tests
 ```
 
-After a release is published, `scripts/verify_release.sh VERSION` installs it from crates.io and PyPI in clean temporary folders, runs `self-test`, checks that every release file has a valid build attestation and that the published vectors match. [PERFORMANCE.md](PERFORMANCE.md) records speed and memory use, and [PUBLISHING.md](PUBLISHING.md) describes how a release is made.
+After a release is published, `scripts/verify_release.sh VERSION` installs it from crates.io and PyPI in clean temporary folders, runs `self-test`, checks that every release file has a valid build attestation and that the published vectors match. [PERFORMANCE.md](PERFORMANCE.md) records speed and memory use. The steps of a release are written at the top of `.github/workflows/release.yml`.
 
 ## Repository layout
 
