@@ -6,22 +6,35 @@
 # Usage: scripts/verify_release.sh VERSION
 #   VERSION is the Rust form, for example 0.1.0-alpha.3 or 1.0.0.
 #
-# It works in new temporary folders and removes them at the end. It checks:
-#   1. crates.io: installs klyvren-cli and runs `klyvren self-test`.
-#   2. PyPI: installs klyvren into a clean virtual environment and runs
-#      klyvren.self_test().
-#   3. The vectors: the file inside the published klyvren-core crate has the
-#      same SHA-256 as both self-tests print.
-#   4. GitHub: every file of the release (programs, wheels, source archive,
-#      software bills of materials and SHA256SUMS) has a valid build attestation
-#      from this repository, SHA256SUMS matches the files, every software bill of
-#      materials is a CycloneDX file, and the program for this system runs and
-#      prints the same vectors hash.
+# It works in new temporary folders and removes them at the end. It runs in two
+# parts, and the second part runs only if every check of the first part passed:
+#
+#   Part 1, nothing downloaded is run:
+#     1. The vectors: the SHA-256 of the file inside the published klyvren-core
+#        crate.
+#     2. GitHub: every file of the release (programs, wheels, source archive,
+#        software bills of materials and SHA256SUMS) has a valid build
+#        attestation from this repository, SHA256SUMS lists and matches the
+#        files, and every software bill of materials is a CycloneDX file.
+#     3. PyPI: the files PyPI serves are exactly the attested wheels and source
+#        archive (same names, same SHA-256).
+#
+#   Part 2, code is installed and run:
+#     4. PyPI: the attested wheel is installed into a clean virtual environment
+#        (pip is told to accept only that exact file) and klyvren.self_test()
+#        runs.
+#     5. crates.io: klyvren-cli is installed and `klyvren self-test` runs. This
+#        compiles the crate and every dependency, so it runs code from the
+#        registry; that is why it comes after the checks above.
+#     6. The release program for this system runs `self-test`, and every program
+#        prints the same vectors hash as the published file.
 #
 # Needs: bash, curl, tar, python (python3 or python), cargo, gh (signed in with `gh auth login`)
 # and sha256sum (or shasum on macOS). Exit code 0 means every check passed.
 
 set -u
+# A pipeline fails if any command in it fails, not only the last one.
+set -o pipefail
 
 REPOSITORY="UTSAVS26/Klyvren"
 CRATE_DOWNLOAD_ADDRESS="https://static.crates.io/crates"
@@ -69,6 +82,7 @@ trap 'rm -rf "$temporary_folder"' EXIT
 
 failed=()
 passed=()
+skipped=()
 
 record() {
   # record NAME STATUS: STATUS is 0 for a pass.
@@ -79,6 +93,12 @@ record() {
     failed+=("$1")
     echo "FAIL  $1"
   fi
+}
+
+skip() {
+  # skip NAME: a check that was not run, listed in the summary.
+  skipped+=("$1")
+  echo "SKIP  $1"
 }
 
 # Programs on Windows end their lines with a carriage return as well as a newline,
@@ -97,79 +117,56 @@ vectors_hash_from() {
   grep -Eo '[0-9a-f]{64}' | head -n 1
 }
 
+# Run a self-test command and keep its own exit status: the output is in
+# `self_test_output` (without carriage returns) and the function succeeds only
+# if the command succeeded.
+self_test_output=""
+run_self_test() {
+  local raw status
+  raw="$("$@" 2>&1)"
+  status=$?
+  self_test_output="$(printf '%s\n' "$raw" | without_carriage_returns)"
+  return "$status"
+}
+
 echo "Verifying Klyvren $version (Python $python_version) in $temporary_folder"
 
-# 1. crates.io ---------------------------------------------------------------
-echo
-echo "=== crates.io: install klyvren-cli and run self-test ==="
-cratesio_hash=""
-if cargo install klyvren-cli --version "$version" --locked --root "$temporary_folder/cargo" >"$temporary_folder/cargo.log" 2>&1 \
-   && output="$("$temporary_folder/cargo/bin/klyvren" self-test 2>&1 | without_carriage_returns)"; then
-  echo "$output"
-  cratesio_hash="$(echo "$output" | vectors_hash_from)"
-  record "crates.io install and self-test" 0
-else
-  tail -n 15 "$temporary_folder/cargo.log"
-  record "crates.io install and self-test" 1
-fi
+# Part 1 ---------------------------------------------------------------------------
+# Nothing that is downloaded here is run.
 
-# 2. PyPI ----------------------------------------------------------------------
+# 1. The vectors ---------------------------------------------------------------
 echo
-echo "=== PyPI: install klyvren into a clean environment and run self_test ==="
-pypi_hash=""
-"$python_command" -m venv "$temporary_folder/environment"
-if [ -d "$temporary_folder/environment/Scripts" ]; then
-  environment_python="$temporary_folder/environment/Scripts/python"
-else
-  environment_python="$temporary_folder/environment/bin/python"
-fi
-pip_installed=1
-for _try in $(seq 1 "$PYPI_RETRY_COUNT"); do
-  if "$environment_python" -m pip install --quiet --no-cache-dir "klyvren==$python_version" >"$temporary_folder/pip.log" 2>&1; then
-    pip_installed=0
-    break
-  fi
-  echo "PyPI does not serve klyvren $python_version yet (try $_try of $PYPI_RETRY_COUNT), waiting"
-  sleep "$PYPI_RETRY_SECONDS"
-done
-if [ "$pip_installed" -eq 0 ] \
-   && output="$("$environment_python" -c 'import klyvren; checks, digest = klyvren.self_test(); print(f"self-test passed: {checks} checks"); print(f"vectors sha256: {digest}")' 2>&1 | without_carriage_returns)"; then
-  echo "$output"
-  pypi_hash="$(echo "$output" | vectors_hash_from)"
-  record "PyPI install and self-test" 0
-else
-  tail -n 15 "$temporary_folder/pip.log"
-  record "PyPI install and self-test" 1
-fi
-
-# 3. The vectors ---------------------------------------------------------------
-echo
-echo "=== vectors: the published file matches what both self-tests print ==="
+echo "=== vectors: the file inside the published crate ==="
 crate_file="$temporary_folder/klyvren-core.crate"
 expected_hash=""
 if curl --fail --silent --show-error --location -o "$crate_file" \
      "$CRATE_DOWNLOAD_ADDRESS/klyvren-core/klyvren-core-$version.crate" \
    && tar -xzf "$crate_file" -C "$temporary_folder" "klyvren-core-$version/vectors/vectors.json"; then
   expected_hash="$(hash_file "$temporary_folder/klyvren-core-$version/vectors/vectors.json" | without_carriage_returns)"
+fi
+if echo "$expected_hash" | grep -Eq '^[0-9a-f]{64}$'; then
   echo "published vectors.json: $expected_hash"
-  echo "crates.io self-test:    ${cratesio_hash:-missing}"
-  echo "PyPI self-test:         ${pypi_hash:-missing}"
-  if [ "$expected_hash" = "$cratesio_hash" ] && [ "$expected_hash" = "$pypi_hash" ]; then
-    record "vectors hash" 0
-  else
-    record "vectors hash" 1
-  fi
+  record "published crate and vectors file" 0
 else
-  record "vectors hash" 1
+  echo "could not read the vectors file of the published klyvren-core $version"
+  expected_hash=""
+  record "published crate and vectors file" 1
 fi
 
-# 4. GitHub release and attestations ---------------------------------------------
+# 2. GitHub release and attestations ---------------------------------------------
 echo
-echo "=== GitHub: attestations and the program for this system ==="
+echo "=== GitHub: attestations, checksums and software bills of materials ==="
 release_folder="$temporary_folder/release"
 mkdir -p "$release_folder"
+release_downloaded=1
 if gh release download "v$version" --repo "$REPOSITORY" --dir "$release_folder" >/dev/null 2>&1 \
    && [ -n "$(ls -A "$release_folder")" ]; then
+  release_downloaded=0
+fi
+record "release files downloaded" "$release_downloaded"
+
+attested_python_files=""
+if [ "$release_downloaded" -eq 0 ]; then
   attestations_ok=0
   sbom_ok=0
   for release_file in "$release_folder"/*; do
@@ -197,6 +194,7 @@ if gh release download "v$version" --repo "$REPOSITORY" --dir "$release_folder" 
     fi
   done
   record "release files have valid attestations" "$attestations_ok"
+  record "software bills of materials are valid" "$sbom_ok"
 
   # Releases from 0.1.0-beta.1 on carry one provenance file with the attestation
   # of every file. Check every file against it without asking GitHub for the
@@ -243,8 +241,11 @@ if gh release download "v$version" --repo "$REPOSITORY" --dir "$release_folder" 
     record "SHA256SUMS matches the release files" 1
   fi
 
+  # 3. PyPI ----------------------------------------------------------------------
   # The crates.io upload has no attestation. The PyPI files are compared with the
   # attested files of the release instead: same names, same SHA-256.
+  echo
+  echo "=== PyPI: the files served are the attested files ==="
   pypi_compare_ok=0
   attested_python_files="$(cd "$release_folder" && for python_file in *.whl *.tar.gz; do
       [ -f "$python_file" ] && echo "$(hash_file "$python_file")  $python_file"
@@ -257,7 +258,7 @@ if gh release download "v$version" --repo "$REPOSITORY" --dir "$release_folder" 
       pypi_listed=0
       pypi_files="$("$python_command" -c 'import json, sys; [print(item["digests"]["sha256"] + "  " + item["filename"]) for item in json.load(open(sys.argv[1]))["urls"]]' "$temporary_folder/pypi.json" | without_carriage_returns | LC_ALL=C sort)"
       # The index may list the files one after another: wait until all are there.
-      [ "$pypi_files" = "$attested_python_files" ] && break
+      [ -n "$pypi_files" ] && [ "$pypi_files" = "$attested_python_files" ] && break
     fi
     echo "PyPI does not list every file of klyvren $python_version yet (try $_try of $PYPI_RETRY_COUNT), waiting"
     sleep "$PYPI_RETRY_SECONDS"
@@ -265,17 +266,77 @@ if gh release download "v$version" --repo "$REPOSITORY" --dir "$release_folder" 
   if [ "$pypi_listed" -ne 0 ]; then
     echo "could not read the file list of klyvren $python_version from PyPI"
     pypi_compare_ok=1
-  elif [ -n "$pypi_files" ] && [ "$pypi_files" = "$attested_python_files" ]; then
+  elif [ -n "$attested_python_files" ] && [ "$pypi_files" = "$attested_python_files" ]; then
     echo "PyPI files are the attested files:"
     echo "$pypi_files"
   else
-    echo "PyPI files differ from the attested release files"
+    echo "PyPI files differ from the attested release files, or the release has none"
     diff <(echo "$pypi_files") <(echo "$attested_python_files") || true
     pypi_compare_ok=1
   fi
   record "PyPI files are the attested release files" "$pypi_compare_ok"
-  record "software bills of materials are valid" "$sbom_ok"
+fi
 
+# Part 2 ---------------------------------------------------------------------------
+# Code is installed and run only if everything above passed.
+echo
+if [ "${#failed[@]}" -gt 0 ]; then
+  echo "A check of part 1 failed, so nothing from PyPI, crates.io or the release is installed or run."
+  skip "PyPI install and self-test"
+  skip "crates.io install and self-test"
+  skip "release program runs and matches the vectors"
+  skip "vectors hash"
+else
+  # 4. PyPI ----------------------------------------------------------------------
+  echo "=== PyPI: install the attested wheel into a clean environment and run self_test ==="
+  pypi_hash=""
+  "$python_command" -m venv "$temporary_folder/environment"
+  if [ -d "$temporary_folder/environment/Scripts" ]; then
+    environment_python="$temporary_folder/environment/Scripts/python"
+  else
+    environment_python="$temporary_folder/environment/bin/python"
+  fi
+  # pip may install only a wheel (never build a source archive) and only a file
+  # whose SHA-256 is one of the attested wheels.
+  requirements_file="$temporary_folder/requirements.txt"
+  {
+    printf 'klyvren==%s' "$python_version"
+    echo "$attested_python_files" | while read -r wheel_hash wheel_name; do
+      case "$wheel_name" in *.whl) printf ' \\\n  --hash=sha256:%s' "$wheel_hash" ;; esac
+    done
+    echo
+  } >"$requirements_file"
+  if "$environment_python" -m pip install --quiet --no-cache-dir --no-deps --only-binary :all: --require-hashes \
+       -r "$requirements_file" >"$temporary_folder/pip.log" 2>&1 \
+     && run_self_test "$environment_python" -c 'import klyvren; checks, digest = klyvren.self_test(); print(f"self-test passed: {checks} checks"); print(f"vectors sha256: {digest}")'; then
+    echo "$self_test_output"
+    pypi_hash="$(echo "$self_test_output" | vectors_hash_from)"
+    record "PyPI install and self-test" 0
+  else
+    tail -n 15 "$temporary_folder/pip.log"
+    echo "$self_test_output"
+    record "PyPI install and self-test" 1
+  fi
+
+  # 5. crates.io -----------------------------------------------------------------
+  echo
+  echo "=== crates.io: install klyvren-cli (compiles registry code) and run self-test ==="
+  cratesio_hash=""
+  if cargo install klyvren-cli --version "$version" --locked --root "$temporary_folder/cargo" >"$temporary_folder/cargo.log" 2>&1 \
+     && run_self_test "$temporary_folder/cargo/bin/klyvren" self-test; then
+    echo "$self_test_output"
+    cratesio_hash="$(echo "$self_test_output" | vectors_hash_from)"
+    record "crates.io install and self-test" 0
+  else
+    tail -n 15 "$temporary_folder/cargo.log"
+    echo "$self_test_output"
+    record "crates.io install and self-test" 1
+  fi
+
+  # 6. The release program for this system ---------------------------------------
+  echo
+  echo "=== release program for this system ==="
+  release_hash=""
   case "$(uname -s)-$(uname -m)" in
     Linux-x86_64) program_name="klyvren-linux-x86_64" ;;
     Darwin-arm64) program_name="klyvren-macos-arm64" ;;
@@ -284,26 +345,41 @@ if gh release download "v$version" --repo "$REPOSITORY" --dir "$release_folder" 
   esac
   if [ -n "$program_name" ] && [ -f "$release_folder/$program_name" ]; then
     chmod +x "$release_folder/$program_name"
-    if output="$("$release_folder/$program_name" self-test 2>&1)" \
-       && [ "$(echo "$output" | vectors_hash_from)" = "$expected_hash" ]; then
-      echo "$output"
-      record "release program runs and matches the vectors" 0
+    if run_self_test "$release_folder/$program_name" self-test; then
+      echo "$self_test_output"
+      release_hash="$(echo "$self_test_output" | vectors_hash_from)"
+      record "release program runs" 0
     else
-      echo "$output"
-      record "release program runs and matches the vectors" 1
+      echo "$self_test_output"
+      record "release program runs" 1
     fi
   else
-    echo "no release program is built for this system ($(uname -s) $(uname -m)); skipped"
+    skip "release program for this system ($(uname -s) $(uname -m)): none is built for it"
   fi
-else
-  echo "could not download the files of release v$version from GitHub"
-  record "release files downloaded" 1
+
+  # The published file and every self-test that ran print the same, non-empty hash.
+  echo
+  echo "=== vectors: the published file matches what every self-test prints ==="
+  echo "published vectors.json: ${expected_hash:-missing}"
+  echo "PyPI self-test:         ${pypi_hash:-missing}"
+  echo "crates.io self-test:    ${cratesio_hash:-missing}"
+  echo "release program:        ${release_hash:-not run}"
+  vectors_ok=1
+  if [ -n "$expected_hash" ] && [ "$expected_hash" = "$pypi_hash" ] && [ "$expected_hash" = "$cratesio_hash" ] \
+     && { [ -z "$program_name" ] || [ ! -f "$release_folder/$program_name" ] || [ "$expected_hash" = "$release_hash" ]; }; then
+    vectors_ok=0
+  fi
+  record "vectors hash" "$vectors_ok"
 fi
 
 # Summary ------------------------------------------------------------------------
 echo
 echo "================ summary ================"
 echo "passed: ${#passed[@]}"
+if [ "${#skipped[@]}" -gt 0 ]; then
+  echo "not run:"
+  printf '  %s\n' "${skipped[@]}"
+fi
 if [ "${#failed[@]}" -gt 0 ]; then
   echo "FAILED:"
   printf '  %s\n' "${failed[@]}"
