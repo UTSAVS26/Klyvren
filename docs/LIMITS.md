@@ -1,6 +1,6 @@
 # Limits and defaults
 
-Status: 0.1, experimental, not audited. Every size, count and default in Klyvren is listed here, with the place that sets it and the option that changes it. If this page and the code disagree, that is a bug in one of them. The constants live in `crates/klyvren-format/src/constants.rs`, `crates/klyvren-core/src/constants.rs` and `crates/klyvren-cli/src/constants.rs`.
+Status: 0.1.0-rc.1, release candidate, not audited. Every size, count and default in Klyvren is listed here, with the place that sets it and the option that changes it. If this page and the code disagree, that is a bug in one of them. The constants live in `crates/klyvren-format/src/constants.rs`, `crates/klyvren-core/src/constants.rs` and `crates/klyvren-cli/src/constants.rs`.
 
 Two kinds of limit appear below:
 

@@ -1,6 +1,6 @@
 # Klyvren threat model, version 1
 
-Status: pre-1.0, open to independent review. Klyvren is unaudited. This document states what it tries to protect, against whom, and what it does **not** protect. Claims here are the ones tests and vectors are written to check.
+Status: 0.1.0-rc.1, open to independent review. Klyvren is unaudited. This document states what it tries to protect, against whom, and what it does **not** protect. Claims here are the ones tests and vectors are written to check.
 
 ## 1. What is protected
 

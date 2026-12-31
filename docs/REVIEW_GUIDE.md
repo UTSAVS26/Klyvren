@@ -1,6 +1,6 @@
 # Guide for reviewers
 
-Status: 0.1, experimental, not independently reviewed. This page lets an outside reviewer start without asking questions: what is in scope, how to build and run every check, which test or review stands behind each claim, where an attack is most likely to succeed, and how to report what is found.
+Status: 0.1.0-rc.1, release candidate, not independently reviewed. This page lets an outside reviewer start without asking questions: what is in scope, how to build and run every check, which test or review stands behind each claim, where an attack is most likely to succeed, and how to report what is found.
 
 ## 1. Scope
 

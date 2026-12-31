@@ -1,6 +1,6 @@
 # How Klyvren is built
 
-Status: 0.1, experimental, not audited. This page shows the parts of Klyvren and the path data takes through them, as diagrams. The exact bytes are in [FORMAT.md](FORMAT.md), the claims in [THREAT_MODEL.md](THREAT_MODEL.md), every limit in [LIMITS.md](LIMITS.md) and the life of each key in [KEY_LIFECYCLE.md](KEY_LIFECYCLE.md).
+Status: 0.1.0-rc.1, release candidate, not audited. This page shows the parts of Klyvren and the path data takes through them, as diagrams. The exact bytes are in [FORMAT.md](FORMAT.md), the claims in [THREAT_MODEL.md](THREAT_MODEL.md), every limit in [LIMITS.md](LIMITS.md) and the life of each key in [KEY_LIFECYCLE.md](KEY_LIFECYCLE.md).
 
 ## 1. The parts
 

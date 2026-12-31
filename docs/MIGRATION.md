@@ -1,6 +1,6 @@
 # Migrating between pre-releases
 
-This page lists what to change in your code, scripts and files when you move from one pre-release to the next. It covers alpha.1 to alpha.2 and alpha.2 to alpha.3. Pre-releases may change anything, so read the changelog of the version you move to as well. From 1.0.0 on, the promises in [STABILITY.md](STABILITY.md) apply and this kind of change needs a major version.
+This page lists what to change in your code, scripts and files when you move from one pre-release to the next. It covers alpha.1 to alpha.2, alpha.2 to alpha.3, alpha.3 to beta.1 and beta.1 to 0.1.0-rc.1. Read the changelog of the version you move to as well. The interface and the file format are frozen from 0.1.0-rc.1, so later moves up to 1.0.0 must keep existing code and files working. From 1.0.0 on, the promises in [STABILITY.md](STABILITY.md) apply and this kind of change needs a major version.
 
 **Your sealed files do not need converting.** The file format has not changed since alpha.1, so a file sealed by any of these versions opens with a later one, with the single exception of one passphrase case in section 1. Check with `klyvren inspect --input FILE` if you are unsure what a file is.
 
@@ -77,13 +77,41 @@ If you use `klyvren-format` directly:
 
 Scripts that use only the options of alpha.2 keep working.
 
-## 3. Check after you migrate
+## 3. From alpha.3 to beta.1
+
+### Your files
+
+Nothing to do. The format is unchanged and every file from the earlier versions opens. An old file sealed with an empty passphrase still opens, but sealing a new one with an empty passphrase is refused.
+
+### Your code
+
+| Before (alpha.3) | After (beta.1) |
+|---|---|
+| Rust `sign(&key, context, message)` and `verify(&key, context, message, &signature)` | The data comes first and the context last: `sign(&key, message, context)` and `verify(&key, message, &signature, context)`. |
+| Python `generate_key()` and `derive_key(...)` returned bytes | They return a `Key` object. Raw 32 bytes are still accepted as input. |
+| Python `generate_signing_key()` returned a pair of bytes | It returns a `SigningKey` and a `VerifyingKey`. Passing the wrong kind of key is a `TypeError`. |
+| Python raised `OverflowError` or `UnicodeEncodeError` for a bad number or text | It raises `ValueError`. |
+| Rust code that used the `klyvren-core` modules or `klyvren::constants` | These are private now. Use the exported functions, and the `klyvren` crate's own items. |
+| Rust code that matched `SelfTestReport` or `SelfTestFailure` completely | Both are `#[non_exhaustive]`, so add a wildcard. |
+
+### Your scripts
+
+- A value the library refuses now prints `klyvren: invalid argument (...)` with exit code 2, instead of `operation failed`. Scripts that test for exit code 1 on bad input should accept 2 as well.
+- `seal` refuses to write binary data to a terminal; send it to a file or a pipe.
+- A passphrase prompt with no terminal fails at once. Use `--passphrase-file`, which no longer needs `--passphrase`.
+- New: `hash --check`.
+
+## 4. From beta.1 to 0.1.0-rc.1
+
+Nothing to do. There are no code changes between these two versions, and the interface and the file format are frozen from rc.1. Changes before 1.0.0 must keep existing code and existing sealed files working.
+
+## 5. Check after you migrate
 
 1. Run the self-test of every form you use: `klyvren self-test`, and `python -c "import klyvren; print(klyvren.self_test())"`. Both print the same vectors hash.
 2. Open one file you sealed before the move, in each form you use. If it opens, the others will too.
 3. Rebuild your Rust code with warnings on. A `#[non_exhaustive]` or removed-item error names the line to change.
 4. Keep the old program until every file you care about has been opened once with the new one.
 
-## 4. Going back
+## 6. Going back
 
-Files sealed by a newer pre-release open with an older one as long as they use features the older one knows. Everything in these three versions uses the same format, so a file sealed with alpha.3 opens with alpha.2, except that alpha.2 refuses passphrase settings above 256 MiB, 10 passes or 4 lanes unless the limit is raised, as in section 1.
+Files sealed by a newer pre-release open with an older one as long as they use features the older one knows. Every version so far uses the same format, so a file sealed with alpha.3, beta.1 or rc.1 opens with alpha.2, except that alpha.2 refuses passphrase settings above 256 MiB, 10 passes or 4 lanes unless the limit is raised, as in section 1.
