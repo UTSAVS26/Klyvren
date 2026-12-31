@@ -6,6 +6,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Changed
 
+- **The release job that publishes to crates.io no longer compiles anything.** A new job, `package-crates`, runs `cargo package` (which compiles the build scripts and macros of every dependency) with no environment, no write permission and no sign-in token. The `publish-crates` job, the only one that can ask for the token, runs `cargo publish --no-verify` and builds nothing.
+- **`scripts/verify_release.sh` counts a failing self-test as a failure.** A pipeline hid the exit status of the self-test before, so a failing one was recorded as a pass; an empty hash no longer counts as a match either. The script also runs no downloaded code until every check that needs none has passed: it first compares the published crate, the attestations, `SHA256SUMS` and the PyPI file list, and only then installs the attested wheel (pip accepts only that exact hash and never builds a source archive), runs `cargo install` and runs the release program.
 - **`scripts/verify_release.sh` passes on Windows.** It removes the carriage return that Windows programs add to their output, and it waits (up to ten minutes) for PyPI to serve the new release instead of failing while the index catches up. It passes all ten checks for 0.1.0-rc.1.
 
 ### Project
